@@ -3,7 +3,9 @@ import logging
 from json import dumps
 from nc_py_api import Nextcloud
 from pathlib import Path
-from lib import logger as log
+from lib import (logger as log
+                 )
+
 
 
 def ReadSettings(File=None):
@@ -33,8 +35,10 @@ def main():
 
     # Use the custom logger
     logger = logging.getLogger(__name__)
-    #Set Level to 4 by default
-    #logger.setLevel(logging.DEBUG)
+    #Level 4 is set by default
+    #log.Logger.setLevel(logger,logging.DEBUG)
+ 
+
 
     logger.trace("This is a trace log", user_id=123)
     logger.info("This is an info log", user_id=123, task="task1")

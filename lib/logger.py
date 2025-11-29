@@ -1,5 +1,6 @@
 import logging
 from functools import wraps
+from pathlib import Path
 
 TRACE_LEVEL = 5
 logging.addLevelName(TRACE_LEVEL, "TRACE")
@@ -97,6 +98,7 @@ class ConsoleHandler(logging.StreamHandler):
 
 class CustomFileHandler(logging.FileHandler):
    def __init__(self):
+       #logdirectory erzeugen
        log_file = "logfile.log"
        super().__init__(log_file, encoding="UTF-8")
        formatter = CustomFormatter(
@@ -106,6 +108,4 @@ class CustomFileHandler(logging.FileHandler):
        self.setFormatter(formatter)
        self.setLevel(logging.INFO)
 
-   def setLogFile(self, filename: str):
-       self.logFile = filename
 
