@@ -81,7 +81,7 @@ class Logger(logging.Logger):
        if self.isEnabledFor(TRACE_LEVEL):
            self._log(TRACE_LEVEL, msg, args, **kwargs)
    
-   def setLevel(self, level):
+   def setLevel(self, level=logging.ERROR):
        return super().setLevel(level)
 
 
