@@ -6,25 +6,19 @@ __author__ = 'Jeanine Dürst'
 
 #Import
 import logging
+import sys
 from json import dumps
 from nc_py_api import Nextcloud
 from pathlib import Path
 from lib import logger as log
 from lib import config as config
+from urllib.parse import urlparse
 
-
-
-def ReadSettings(File=None):
-    #Reads Settings from a Json File
-    if File is None:
-        #try and use default file if no file has been provided
-        Settings = Path.cwd / "settings.json"
-        
             
 
 def SyncFiles():
     # create Nextcloud client instance class
-    nc = Nextcloud(nextcloud_url="http://cloud.fam-duerst.de/", nc_auth_user="PicSync", nc_auth_pass="DjRdr-t4rHc-SkTcp-n6TQB-j9WbZ")
+    nc = Nextcloud(nextcloud_url="https://cloud.fam-duerst.de/", nc_auth_user="PicSync", nc_auth_pass="DjRdr-t4rHc-SkTcp-n6TQB-j9WbZ")
     
     local_dir= Path.home() /"Programming/Files"
     nfile = Path(local_dir/"Gorilla.jpg")
@@ -34,34 +28,93 @@ def SyncFiles():
     exit(0)
 
 
-def main(configfile=None):
+def initnc(cfg):
+    pass
+
+
+def main():
 #Programm initialisation
     #First parse config File for important settings
-    cf = config.Config()
-    #cf.readcf("config.ini")
-    #print(cf.getvalue('Test', 'Wert'))
-    #init a default config, do this only if no config can be found
-    cf.initcf(__version__)
-    print(cf.getvalue('General', 'Version'))
-    log_level = cf.getvalue('General', 'log_level')
-
+    try:
+        cfg = config.Config()
+        cfg.initcf()
+    except:
+        logging.critical("No config File found!")
+        if get_yesno("Start Setup?"):
+            cfg = config.Config()
+            setup(cfg)
+        else:
+            sys.exit(1)
+    
     # Initiate logging
+    logger = initiate_logging(cfg)
+    logger.info("Config File", version=cfg.getvalue('General', 'Version'))
+
+    result =SyncFiles()
+    if result ==0:
+        logger.info("All Files were sucessfully downloaded.")
+    else:
+        logger.warning("An error occured while downloading files. See previous messages for more detailed information.")
+
+ 
+    #logger.trace("This is a trace log", user_id=123)
+    #logger.info("This is an info log", user_id=123, task="task1")
+    # logger.debug("This is a debug log", user_id=123)
+    # logger.warning("This is a warning log", user_id=456, context="example")
+    #logger.error("This is an error log", error_code=500, details="Internal Server Error")
+    # logger.critical("This is a critical log", user_id=789, action="shutdown")
+
+
+
+
+
+########### Supporting functions ###########
+
+def initiate_logging(cfg):
+
+    #check if logging in config exists:
+    #should look like this
+    #cf['Debug'] = {'; Loglevel needs to be of the python logging class.' :'','log_level':'ERROR'}
+    if cfg.has_section('Debug'):
+       #parse entries individually to prevent errors
+        if cfg.has_option('Debug','log_level'):
+            log_level = cfg.getvalue('Debug', 'log_level')
+        else:
+            log_level = 'ERROR'
+    else:
+        log_level = 'ERROR'
+
     logging.setLoggerClass(log.Logger)
     logger = logging.getLogger(__name__)
-    log.Logger.setLevel(logger,log_level)
- 
-    #logger.info("Gelesener Wert: ", value = (cf.getvalue('Test', 'Wert')))
+    log.Logger.configLoging(logger, level=log_level)
+    return logger
 
-    logger.trace("This is a trace log", user_id=123)
-    logger.info("This is an info log", user_id=123, task="task1")
-    logger.debug("This is a debug log", user_id=123)
-    logger.warning("This is a warning log", user_id=456, context="example")
-    logger.error("This is an error log", error_code=500, details="Internal Server Error")
-    logger.critical("This is a critical log", user_id=789, action="shutdown")
+def get_yesno(question: str):
+    while True:
+        user_input = input(question +" (yes/no) ")
+        if user_input.lower().strip() in ["yes", "y", "ja", "j", "continue", "c"]:
+            return True
+        elif user_input.lower().strip() in ["no", "n", "nein", "n", "abort", "a"]:
+            return False
+        else:
+            print("Invalid Input. Please enter yes or no (y/n)!")
 
+def get_answer(question: str) -> bool:
+    while True:
+        user_input=input(question)
+        if user_input is not None:
+            return user_input
+        else:
+            print("Please provide a value!")
+
+def setup(cf):
+        #use Version to manage update and ensure consistency
+        cf.setupcf()
 
 
 if __name__ == "__main__":
     #Settings are handlet in the main class
     #Path to config file could be passed to main if necessary
     main()
+
+        
