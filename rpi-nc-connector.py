@@ -12,13 +12,15 @@ from nc_py_api import Nextcloud
 from pathlib import Path
 from lib import logger as log
 from lib import config as config
-from urllib.parse import urlparse
+from urllib.parse import urlparse as up
+from urllib.request import Request, urlopen
+from urllib.error import URLError, HTTPError
 
             
 
-def SyncFiles():
+def SyncFiles(nc):
     # create Nextcloud client instance class
-    nc = Nextcloud(nextcloud_url="https://cloud.fam-duerst.de/", nc_auth_user="PicSync", nc_auth_pass="DjRdr-t4rHc-SkTcp-n6TQB-j9WbZ")
+    #nc = Nextcloud(nextcloud_url="https://cloud.fam-duersts.de/", nc_auth_user="PicSync", nc_auth_pass="DjRdr-t4rHc-SkTcp-n6TQB-j9WbZ")
     
     local_dir= Path.home() /"Programming/Files"
     nfile = Path(local_dir/"Gorilla.jpg")
@@ -29,7 +31,51 @@ def SyncFiles():
 
 
 def initnc(cfg):
-    pass
+    #validate values first
+    try:
+        url = cfg.getvalue('NextCloud', 'url')
+    except Exception as e:
+        logger.error(e)
+        sys.exit(1)
+    
+    #parse url with urlib parse
+    #check if url works
+    ucheck = up(url)
+    try:
+        if not ucheck.scheme == 'https':
+            raise ValueError('The provided urls is not https: {} Please provide the url in https'.format(ucheck.scheme)) 
+        
+        req = Request(url)
+        response = urlopen(req)
+    except HTTPError as e:
+        # do something
+        print('Error code: ', e.code)
+    except URLError as e:
+    # do something
+        print('Reason: ', e.reason)
+    
+    except Exception as e:
+        logger.error(e)
+        sys.exit()
+
+    logger.info("Url read from config file", url=url)
+    try:
+        username = cfg.getvalue('NextCloud', 'username')
+        logger.info("username read from config file", username=username)
+        password = cfg.getvalue('NextCloud', 'password')
+        #no output of password ofcourse
+    except Exception as e:
+        logger.error(e)
+        sys.exit(1)
+   
+    try:
+        nc =Nextcloud(nextcloud_url=url, nc_auth_user=username, nc_auth_pass=password)
+    except Exception as e:
+        logger.error(e)
+        sys.exit(1) 
+    
+    logger.info("Connection to NextCloud instance successfully established." ,instance=url, username=username)
+    return nc
 
 
 def main():
@@ -50,11 +96,14 @@ def main():
     logger = initiate_logging(cfg)
     logger.info("Config File", version=cfg.getvalue('General', 'Version'))
 
-    result =SyncFiles()
-    if result ==0:
-        logger.info("All Files were sucessfully downloaded.")
-    else:
-        logger.warning("An error occured while downloading files. See previous messages for more detailed information.")
+    nc = initnc(cfg)
+    SyncFiles(nc)
+    #SyncFiles()
+    # #result =SyncFiles()
+    # if result ==0:
+    #     logger.info("All Files were sucessfully downloaded.")
+    # else:
+    #     logger.warning("An error occured while downloading files. See previous messages for more detailed information.")
 
  
     #logger.trace("This is a trace log", user_id=123)
@@ -82,9 +131,10 @@ def initiate_logging(cfg):
         else:
             log_level = 'ERROR'
     else:
-        log_level = 'ERROR'
+        log_level = 'INFO'
 
     logging.setLoggerClass(log.Logger)
+    global logger
     logger = logging.getLogger(__name__)
     log.Logger.configLoging(logger, level=log_level)
     return logger

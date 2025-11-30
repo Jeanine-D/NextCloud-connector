@@ -16,7 +16,13 @@ class Config(ConfigParser):
             return config
     
     def getvalue(self,section, option):
-        return self.get(section,option)
+        if not self.has_section(section):
+            raise Exception ('{} section not found in config.ini'.format(section))
+        
+        elif not self.has_option(section, option):
+            raise Exception ('The option {} was not found in {} section of the config.ini'.format(option,section))
+        else:
+            return self.get(section,option)
     
 
     def _defaultcf(self):
