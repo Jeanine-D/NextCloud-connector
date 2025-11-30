@@ -1,6 +1,10 @@
 import logging
+import logging.handlers
 from functools import wraps
 from pathlib import Path
+from platformdirs import *
+appname = "rpi-nc-connector"
+appauthor = "Jeanine"
 
 TRACE_LEVEL = 5
 logging.addLevelName(TRACE_LEVEL, "TRACE")
@@ -38,11 +42,12 @@ class CustomFormatter(logging.Formatter):
 
 
 class Logger(logging.Logger):
-   def __init__(self, name: str, level=logging.ERROR) -> None:
+   def __init__(self, name: str) -> None:
        super().__init__(name)
-       self.setLevel(level)
        self.propagate = False
 
+   def configLoging(self,level=logging.ERROR):
+       self.setLevel(level)
        # Adding a console handler
        console_handler = ConsoleHandler()
        self.addHandler(console_handler)
@@ -81,7 +86,7 @@ class Logger(logging.Logger):
        if self.isEnabledFor(TRACE_LEVEL):
            self._log(TRACE_LEVEL, msg, args, **kwargs)
    
-   def setLevel(self, level=logging.ERROR):
+   def setLevel(self, level):
        return super().setLevel(level)
 
 
@@ -96,16 +101,24 @@ class ConsoleHandler(logging.StreamHandler):
        self.setLevel(level)
 
 
-class CustomFileHandler(logging.FileHandler):
-   def __init__(self):
-       #logdirectory erzeugen
-       log_file = "logfile.log"
-       super().__init__(log_file, encoding="UTF-8")
+class CustomFileHandler(logging.handlers.RotatingFileHandler):
+   def __init__(self, log_file=None):
+       #create directory if necessary
+       #os default is used
+       path = Path(user_log_dir(appname, appauthor))
+       log_file = Path(path /"logfile.log")
+       Path(log_file.parent).mkdir(parents=True, exist_ok=True)
+
+       super().__init__(log_file, encoding="UTF-8",backupCount=10, maxBytes=100000000)
        formatter = CustomFormatter(
            "%(asctime)s - %(levelname)s - %(message)s",
            datefmt="%m/%d/%Y %H:%M:%S",
        )
        self.setFormatter(formatter)
        self.setLevel(logging.INFO)
+       if Path(log_file).stat().st_size >0:
+           #create new file at startup
+           self.doRollover()
+       
 
 
