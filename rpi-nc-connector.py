@@ -9,7 +9,7 @@ import logging
 import sys
 from json import dumps
 from nc_py_api import Nextcloud
-from nc_py_api._exceptions import NextcloudException, NextcloudExceptionNotModified, NextcloudExceptionNotFound,NextcloudExceptionNotFound
+from nc_py_api._exceptions  import NextcloudException 
 from pathlib import Path
 from lib import logger as log
 from lib import config as config
@@ -76,11 +76,28 @@ def initnc(cfg):
         sys.exit(1) 
     #try to login
 
+    # try:
+    #     nc.perform_login()
+    # except NextcloudException():
+    #     print("entered exception block")
+    #     logger.error("Unexpected error during Nextcloud connection", error=str(e))
+    #     sys.exit(1)
+
     try:
-        nc.perform_login()
+        login = nc.perform_login()
+        if login:
+            print("logged in")
+        else:
+            print("not logged in")
+            raise
     except Exception as e:
-        logger.error("Unexpected error during Nextcloud connection", error=str(e))
+        print(str(e))
         sys.exit(1)
+
+    # except nce.Exception as err:
+    #     print("x")
+    #     print(f"Caught an error: {err}") 
+    #     sys.exit(1)       
     return nc
 
 
