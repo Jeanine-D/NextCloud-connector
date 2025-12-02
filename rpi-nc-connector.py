@@ -19,19 +19,10 @@ from urllib.error import URLError, HTTPError
 
             
 
-def SyncFiles(nc):
-    # create Nextcloud client instance class
-    #nc = Nextcloud(nextcloud_url="https://cloud.fam-duersts.de/", nc_auth_user="PicSync", nc_auth_pass="DjRdr-t4rHc-SkTcp-n6TQB-j9WbZ")
-    
-    local_dir= Path.home() /"Programming/Files"
-    nfile = Path(local_dir/"Gorilla.jpg")
-    dfile = nc.files.download("Photos_Duerst/Gorilla.jpg")
-    nfile.write_bytes(dfile)
-    
-    exit(0)
 
 
-def initnc(cfg):
+
+def init_nc(cfg):
     #validate values first
     try:
         url = cfg.getvalue('NextCloud', 'url')
@@ -86,12 +77,12 @@ def initnc(cfg):
     try:
         login = nc.perform_login()
         if login:
-            print("logged in")
-        else:
-            print("not logged in")
-            raise
-    except Exception as e:
-        print(str(e))
+            logger.info("Sucessfully logged in", username=username)
+        if not login:
+            logger.critical("Login unsucessfull. Most likely user password error", username=username)
+    except:
+        logger.error(e)
+        print(sys.exc_info()[0])
         sys.exit(1)
 
     # except nce.Exception as err:
@@ -100,9 +91,48 @@ def initnc(cfg):
     #     sys.exit(1)       
     return nc
 
+def get_local_files():
+    pass
+
+def sync_files(nc):
+    # create Nextcloud client instance class
+    #nc = Nextcloud(nextcloud_url="https://cloud.fam-duersts.de/", nc_auth_user="PicSync", nc_auth_pass="DjRdr-t4rHc-SkTcp-n6TQB-j9WbZ")
+    
+    #verify if local path exists:
+    
+
+    local_dir= Path.home() /"Programming/Files"
+    nfile = Path(local_dir/"Gorilla.jpg")
+    dfile = nc.files.download("Photos_Duerst/Gorilla.jpg")
+    nfile.write_bytes(dfile)
+    
+    exit(0)
+
+def init_nctask(cfg):
+#Programm initialisation
+    nc = init_nc(cfg)
+    #read mode from config:
+    #currently only sync down is implemented
+    mode = cfg.getvalue('NextCloud', 'Mode')
+    if mode is None:
+        logger.critical("No operation mode in config file. Exiting...")
+        sys.exit(1)
+    else:
+        logger.info("We will use the following mode:", mode=mode)
+        if mode == 'syncdown':
+            sync_files(nc)        
+
+    
+    #SyncFiles()
+    # #result =SyncFiles()
+    # if result ==0:
+    #     logger.info("All Files were sucessfully downloaded.")
+    # else:
+    #     logger.warning("An error occured while downloading files. See previous messages for more detailed information.")
+
+
 
 def main():
-#Programm initialisation
     #First parse config File for important settings
     try:
         cfg = config.Config()
@@ -119,23 +149,7 @@ def main():
     logger = initiate_logging(cfg)
     logger.info("Config File", version=cfg.getvalue('General', 'Version'))
 
-    nc = initnc(cfg)
-    SyncFiles(nc)
-    #SyncFiles()
-    # #result =SyncFiles()
-    # if result ==0:
-    #     logger.info("All Files were sucessfully downloaded.")
-    # else:
-    #     logger.warning("An error occured while downloading files. See previous messages for more detailed information.")
-
- 
-    #logger.trace("This is a trace log", user_id=123)
-    #logger.info("This is an info log", user_id=123, task="task1")
-    # logger.debug("This is a debug log", user_id=123)
-    # logger.warning("This is a warning log", user_id=456, context="example")
-    #logger.error("This is an error log", error_code=500, details="Internal Server Error")
-    # logger.critical("This is a critical log", user_id=789, action="shutdown")
-
+    #todo:implementation of server logic
 
 
 

@@ -31,7 +31,7 @@ class Config(ConfigParser):
         cf=self
         #default Version 1.0, required updates are handlet in init of main program
         cf['General'] = {'Version' : 1.0}
-        cf['NextCloud'] = {'Url':'', 'Username' :'Dürst', 'Password':'', 'Folder':'/'}
+        cf['NextCloud'] = {'Mode':'syncdown', 'Url':'', 'Username' :'Dürst', 'Password':'', 'RemoteDir':'/', 'LocalDir':''}
         #Debug is optional, will get parsed if present, log_path is currently not implemented
         #cf['Debug'] = {'; Loglevel needs to be of the python logging class.' :'','log_level':'ERROR', 'log_path':''}
         return cf
@@ -80,8 +80,10 @@ class Config(ConfigParser):
 
         #ask for values, username last, so that the password comes next
         nextcloudsettings = {
+            'mode': 'Please specify which mode to use. Currently supported:syncdown',
             'url' : 'Please provide the url of your NextCloud installation:',
-            'folder' : 'From which folder should we sync your files from:',
+            'remotedir' : 'From which folder should we sync your files from:',
+            'localdir' : 'To which local directory should we sync:',
             'username' : 'Please provide the username of your NextCloud installation:',
         }
         
