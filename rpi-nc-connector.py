@@ -9,6 +9,7 @@ import logging
 import sys
 from json import dumps
 from nc_py_api import Nextcloud
+from nc_py_api.files import FsNode
 from nc_py_api._exceptions  import NextcloudException 
 from pathlib import Path
 from lib import logger as log
@@ -19,6 +20,9 @@ from urllib.error import URLError, HTTPError
 
             
 
+def nc_exception(e, *args):
+    if e.status_code ==404:
+        logger.critical("The object {} was not found.".format(args), status=e.status_code)
 
 
 
@@ -91,20 +95,95 @@ def init_nc(cfg):
     #     sys.exit(1)       
     return nc
 
-def get_local_files():
-    pass
+def get_local_path(cfg):
+    #verify if local path exists:
+    localdir = cfg.getvalue('NextCloud', 'localdir') 
+    if localdir == '':
+        #not syncing to home directory unless it's full path was provided.
+        logging.critical("No local path provided. If you want to sync to your home directory, provide full path.")    
+        sys.exit(1)
+    else:
+        local_path = Path(localdir)
+        if local_path.is_absolute():
+            logger.info("Absolute path provied", local_path=local_path)
+        else:
+            local_path = Path(Path.home() / localdir)
+            logger.info("Relative path provided.", local_path=local_path)
 
-def sync_files(nc):
+    #Verify if local path exists
+    if not Path(local_path).exists():
+        logger.info("Local path doesn't exist. Please provide correct path!", local_path=local_path)
+        sys.exit(1)
+    return local_path
+
+def get_local_files(local_path):
+    
+    files = Path(local_path).glob('*')
+    #find only files, exclue hidden files on *nix systems, reduce to filename
+    files = [Path(f).name  for f in files if f.is_file() and not str(Path(f).name).startswith('.')]
+
+    logger.info("The local directory contains {} files.".format(len(files)))
+    return files
+
+def get_remote_files(nc, cfg):
+    remote_dir= cfg.getvalue('NextCloud', 'remotedir')
+    if remote_dir =='' or remote_dir is None:
+        logger.error("No remote directory was specified in the config file.")
+        sys.exit(1)
+    
+    
+    else:
+        logger.info("Remote path:", remote_dir=remote_dir)
+        try:
+            files = nc.files.listdir(remote_dir)
+        except NextcloudException as e:
+            nc_exception(e, remote_dir)
+            sys.exit(1)
+
+        #for f in files:
+        #    print (f.name)
+    
+    logger.info("The local directory contains {} files.".format(len(files)))
+    return files
+
+    
+
+def sync_files(nc,cfg):
     # create Nextcloud client instance class
     #nc = Nextcloud(nextcloud_url="https://cloud.fam-duersts.de/", nc_auth_user="PicSync", nc_auth_pass="DjRdr-t4rHc-SkTcp-n6TQB-j9WbZ")
-    
-    #verify if local path exists:
-    
+    local_path = get_local_path(cfg)
+    local_files = get_local_files(local_path)
+    remote_files = get_remote_files(nc, cfg)
 
-    local_dir= Path.home() /"Programming/Files"
-    nfile = Path(local_dir/"Gorilla.jpg")
-    dfile = nc.files.download("Photos_Duerst/Gorilla.jpg")
-    nfile.write_bytes(dfile)
+    #skip file that already exist:
+    #download files that don't exist local:
+    #download_files = [f for f in remote_files if f.name not in local_files]
+    downloaded_files = 0
+    skipped_files = 0
+    for f in remote_files:
+         if f.name not in local_files:
+            logger.info("Downloading file:", Name=f.name )
+            newfile = Path(local_path/f.name)
+            #check again if a file with that name already exists. to prevent an unwanted overwriting 
+            if newfile.exists():
+                logger.error("This file already exists. This should not be happening", file=newfile.name)
+            else:    
+                dlfile = nc.files.download(f)
+                newfile.write_bytes(dlfile)
+                downloaded_files+=1
+         else:
+             logger.info("The file already exists and will be skipped.", file=f.name)
+             skipped_files+=1
+    
+    logger.info("Sync completed. Number of files:", downloaded=downloaded_files, skipped=skipped_files)
+    sys.exit(0)
+
+
+
+    #local_dir= Path.home() /"Programming/Files"
+    #nfile = Path(local_dir/"Gorilla.jpg")
+    #dfile = nc.files.download("Photos_Duerst/Gorilla.jpg")
+    #nfile.write_bytes(dfile)
     
     exit(0)
 
@@ -120,7 +199,7 @@ def init_nctask(cfg):
     else:
         logger.info("We will use the following mode:", mode=mode)
         if mode == 'syncdown':
-            sync_files(nc)        
+            sync_files(nc, cfg)        
 
     
     #SyncFiles()
@@ -150,7 +229,7 @@ def main():
     logger.info("Config File", version=cfg.getvalue('General', 'Version'))
 
     #todo:implementation of server logic
-
+    init_nctask(cfg)
 
 
 
@@ -181,7 +260,7 @@ def get_yesno(question: str):
         user_input = input(question +" (yes/no) ")
         if user_input.lower().strip() in ["yes", "y", "ja", "j", "continue", "c"]:
             return True
-        elif user_input.lower().strip() in ["no", "n", "nein", "n", "abort", "a"]:
+        elif user_input.lower().strip() in ["no", "n", "nein", "abort", "a"]:
             return False
         else:
             print("Invalid Input. Please enter yes or no (y/n)!")
