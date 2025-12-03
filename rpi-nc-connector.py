@@ -5,6 +5,7 @@ __version__ = "0.1"
 __author__ = "Jeanine Dürst"
 
 # Import
+import os
 import logging
 import sys
 from nc_py_api import Nextcloud
@@ -16,6 +17,7 @@ from urllib.parse import urlparse as up
 from urllib.request import Request, urlopen
 from urllib.error import URLError, HTTPError
 from datetime import datetime
+from datetime import timedelta
 # define date format to be used
 # should probably stick to utc time, but easier for me
 
@@ -47,7 +49,7 @@ def init_nc(cfg):
             )
 
         req = Request(url)
-        response = urlopen(req)
+        urlopen(req)
     except HTTPError as e:
         # do something
         print("Error code: ", e.code)
@@ -199,16 +201,43 @@ def sync_files(nc, cfg):
         logger.info("Cleanup Mode: {}".format(cleanup_mode))
         rfiles = [rf.name for rf in remote_files]
         cleanup_files = [
-            Path(f).name for f in local_files if Path(f).name not in rfiles
+            f for f in local_files if Path(f).name not in rfiles
         ]  # f.name not in if local_files:
-        if cleanup_mode.lower() == "archive":
+        if cleanup_mode.lower() == "archive" and len(cleanup_files) > 0:
             logger.info("Archiving no longer used files")
-            Path(local_path / "achieve").mkdir(parents=True, exist_ok=True)
-            print(cleanup_files)
+            Path(local_path / "achive").mkdir(parents=True, exist_ok=True)
+            for cf in cleanup_files:
+                logger.info("Archiving file {}".format(Path(cf)))
+                newpath = Path(local_path / "achive") / Path(cf).name
+                Path(cf).rename(newpath)
+                # set modified time to track age of cleanup file
+                os.utime(
+                    newpath, (datetime.now().timestamp(), datetime.now().timestamp())
+                )
 
-        elif cleanup_mode.lower() == "delete":
+            # Get archived files older than 10 days
+            archive_path = Path(local_path / "achive")
+            current_time = datetime.now().timestamp()
+            cutoff_time = current_time - timedelta(days=10).total_seconds()
+            archived_files = [
+                f
+                for f in archive_path.glob("*")
+                if f.is_file() and f.stat().st_mtime < cutoff_time
+            ]
+            logger.info(
+                "Found {} archived files older than 10 days".format(len(archived_files))
+            )
+            for af in archived_files:
+                logger.info("Delete file {}".format(Path(af).name))
+                if af.exists():
+                    af.unlink()
+
+        elif cleanup_mode.lower() == "delete" and len(cleanup_files) > 0:
             logger.info("Deleting files")
-            print(cleanup_files)
+            for cf in cleanup_files:
+                logger.info("Delete file {}".format(Path(cf)))
+                if cf.exists():
+                    cf.unlink()
 
     # cleanup archived files
 

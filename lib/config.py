@@ -1,10 +1,10 @@
 from configparser import ConfigParser
 from pathlib import Path
-from platformdirs import *
-
+from platformdirs import PlatformDirs as pfd
+import getpass
 appname = "rpi-nc-connector"
 appauthor = "Jeanine"
-import getpass
+
 
 
 class Config(ConfigParser):
@@ -51,7 +51,7 @@ class Config(ConfigParser):
         return cf
 
     def _getconfigfilename(self):
-        dir = user_config_dir(appname, appauthor)
+        dir = pfd.user_config_dir(appname, appauthor)
         configfile = "{}/config.ini".format(dir)
         return configfile
 
