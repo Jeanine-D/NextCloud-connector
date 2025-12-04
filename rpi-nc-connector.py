@@ -76,15 +76,8 @@ def init_nc(cfg):
     except Exception as e:
         logger.error(e)
         sys.exit(1)
+
     # try to login
-
-    # try:
-    #     nc.perform_login()
-    # except NextcloudException():
-    #     print("entered exception block")
-    #     logger.error("Unexpected error during Nextcloud connection", error=str(e))
-    #     sys.exit(1)
-
     try:
         login = nc.perform_login()
         if login:
@@ -97,11 +90,6 @@ def init_nc(cfg):
         logger.error(e)
         print(sys.exc_info()[0])
         sys.exit(1)
-
-    # except nce.Exception as err:
-    #     print("x")
-    #     print(f"Caught an error: {err}")
-    #     sys.exit(1)
     return nc
 
 
@@ -250,12 +238,6 @@ def sync_files(nc, cfg):
     logger.info("Finished Sync at {}".format(ts))
     cfg.setcfvalue("Sync", "lastsync", ts)
     sys.exit(0)
-
-    # local_dir= Path.home() /"Programming/Files"
-    # nfile = Path(local_dir/"Gorilla.jpg")
-    # dfile = nc.files.download("Photos_Duerst/Gorilla.jpg")
-    # nfile.write_bytes(dfile)
-
     exit(0)
 
 
