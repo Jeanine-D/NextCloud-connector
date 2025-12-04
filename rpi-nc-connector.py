@@ -23,13 +23,13 @@ from datetime import timedelta
 
 
 def nc_exception(e, *args):
+    """Handle Nextcloud exceptions and log critical errors for 404 status codes."""
     if e.status_code == 404:
-        logger.critical(
-            "The object {} was not found.".format(args), status=e.status_code
-        )
+        logger.critical(f"The object {args} was not found.", status=e.status_code)
 
 
 def init_nc(cfg):
+    """Initialize and authenticate Nextcloud connection using configuration settings."""
     # validate values first
     try:
         url = cfg.getvalue("NextCloud", "url")
@@ -43,19 +43,17 @@ def init_nc(cfg):
     try:
         if not ucheck.scheme == "https":
             raise ValueError(
-                "The provided urls is not https: {} Please provide the url in https".format(
-                    ucheck.scheme
-                )
+                f"The provided urls is not https: {ucheck.scheme} Please provide the url in https"
             )
 
         req = Request(url)
         urlopen(req)
     except HTTPError as e:
         # do something
-        print("Error code: ", e.code)
+        print(f"Error code: {e.code}")
     except URLError as e:
         # do something
-        print("Reason: ", e.reason)
+        print(f"Reason: {e.reason}")
 
     except Exception as e:
         logger.error(e)
@@ -94,6 +92,7 @@ def init_nc(cfg):
 
 
 def get_local_path(cfg):
+    """Get and validate the local directory path from configuration."""
     # verify if local path exists:
     localdir = cfg.getvalue("NextCloud", "localdir")
     if localdir == "":
@@ -121,15 +120,17 @@ def get_local_path(cfg):
 
 
 def get_local_files(local_path):
+    """Retrieve list of non-hidden files from the local directory."""
     files = Path(local_path).glob("*")
     # find only files, exclue hidden files on *nix systems, reduce to filename
     files = [f for f in files if f.is_file() and not str(Path(f).name).startswith(".")]
 
-    logger.info("The local directory contains {} files.".format(len(files)))
+    logger.info(f"The local directory contains {len(files)} files.")
     return files
 
 
 def get_remote_files(nc, cfg):
+    """Retrieve list of files from the remote Nextcloud directory."""
     remote_dir = cfg.getvalue("NextCloud", "remotedir")
     if remote_dir == "" or remote_dir is None:
         logger.error("No remote directory was specified in the config file.")
@@ -146,11 +147,12 @@ def get_remote_files(nc, cfg):
         # for f in files:
         #    print (f.name)
 
-    logger.info("The local directory contains {} files.".format(len(files)))
+    logger.info(f"The local directory contains {len(files)} files.")
     return files
 
 
 def sync_files(nc, cfg):
+    """Synchronize files from Nextcloud to local directory and handle cleanup."""
     # create Nextcloud client instance class
     # nc = Nextcloud(nextcloud_url="https://cloud.fam-duersts.de/", nc_auth_user="PicSync", nc_auth_pass="DjRdr-t4rHc-SkTcp-n6TQB-j9WbZ")
     local_path = get_local_path(cfg)
@@ -186,17 +188,17 @@ def sync_files(nc, cfg):
     # only run if remote files are found, else assume something went wrong and don't perform a clean up
     if len(remote_files) > 0:
         cleanup_mode = cfg.getvalue("LocalCleanUp", "Mode")
-        logger.info("Cleanup Mode: {}".format(cleanup_mode))
+        logger.info(f"Cleanup Mode: {cleanup_mode}")
         rfiles = [rf.name for rf in remote_files]
         cleanup_files = [
             f for f in local_files if Path(f).name not in rfiles
         ]  # f.name not in if local_files:
         if cleanup_mode.lower() == "archive" and len(cleanup_files) > 0:
             logger.info("Archiving no longer used files")
-            Path(local_path / "achive").mkdir(parents=True, exist_ok=True)
+            Path(local_path / "archive").mkdir(parents=True, exist_ok=True)
             for cf in cleanup_files:
-                logger.info("Archiving file {}".format(Path(cf)))
-                newpath = Path(local_path / "achive") / Path(cf).name
+                logger.info(f"Archiving file {Path(cf)}")
+                newpath = Path(local_path / "archive") / Path(cf).name
                 Path(cf).rename(newpath)
                 # set modified time to track age of cleanup file
                 os.utime(
@@ -204,7 +206,7 @@ def sync_files(nc, cfg):
                 )
 
             # Get archived files older than 10 days
-            archive_path = Path(local_path / "achive")
+            archive_path = Path(local_path / "archive")
             current_time = datetime.now().timestamp()
             cutoff_time = current_time - timedelta(days=10).total_seconds()
             archived_files = [
@@ -213,17 +215,17 @@ def sync_files(nc, cfg):
                 if f.is_file() and f.stat().st_mtime < cutoff_time
             ]
             logger.info(
-                "Found {} archived files older than 10 days".format(len(archived_files))
+                f"Found {len(archived_files)} archived files older than 10 days"
             )
             for af in archived_files:
-                logger.info("Delete file {}".format(Path(af).name))
+                logger.info(f"Delete file {Path(af).name}")
                 if af.exists():
                     af.unlink()
 
         elif cleanup_mode.lower() == "delete" and len(cleanup_files) > 0:
             logger.info("Deleting files")
             for cf in cleanup_files:
-                logger.info("Delete file {}".format(Path(cf)))
+                logger.info(f"Delete file {Path(cf)}")
                 if cf.exists():
                     cf.unlink()
 
@@ -235,13 +237,13 @@ def sync_files(nc, cfg):
         skipped=skipped_files,
     )
     ts = datetime.now().strftime("%d.%m.%Y %H:%M:%S")
-    logger.info("Finished Sync at {}".format(ts))
+    logger.info(f"Finished Sync at {ts}")
     cfg.setcfvalue("Sync", "lastsync", ts)
     sys.exit(0)
-    exit(0)
 
 
 def init_nctask(cfg):
+    """Initialize Nextcloud task and execute operation based on configured mode."""
     # Programm initialisation
     nc = init_nc(cfg)
     # read mode from config:
@@ -264,6 +266,7 @@ def init_nctask(cfg):
 
 
 def main():
+    """Main entry point: load configuration, initialize logging, and start sync task."""
     # First parse config File for important settings
     try:
         cfg = config.Config()
@@ -288,6 +291,7 @@ def main():
 
 
 def initiate_logging(cfg):
+    """Set up and configure the logging system using configuration settings."""
     # check if logging in config exists:
     # should look like this
     # cf['Debug'] = {'; Loglevel needs to be of the python logging class.' :'','log_level':'ERROR'}
@@ -308,8 +312,9 @@ def initiate_logging(cfg):
 
 
 def get_yesno(question: str):
+    """Prompt user with a yes/no question and return True for yes, False for no."""
     while True:
-        user_input = input(question + " (yes/no) ")
+        user_input = input(f"{question} (yes/no) ")
         if user_input.lower().strip() in ["yes", "y", "ja", "j", "continue", "c"]:
             return True
         elif user_input.lower().strip() in ["no", "n", "nein", "abort", "a"]:
@@ -319,6 +324,7 @@ def get_yesno(question: str):
 
 
 def get_answer(question: str) -> bool:
+    """Prompt user with a question and return their input."""
     while True:
         user_input = input(question)
         if user_input is not None:
@@ -328,6 +334,7 @@ def get_answer(question: str) -> bool:
 
 
 def setup(cf):
+    """Run initial setup configuration for the application."""
     # use Version to manage update and ensure consistency
     cf.setupcf()
 

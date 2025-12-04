@@ -1,6 +1,6 @@
 from configparser import ConfigParser
 from pathlib import Path
-from platformdirs import PlatformDirs as pfd
+from platformdirs import user_config_dir
 import getpass
 appname = "rpi-nc-connector"
 appauthor = "Jeanine"
@@ -8,19 +8,26 @@ appauthor = "Jeanine"
 
 
 class Config(ConfigParser):
+    """A configuration management class that extends ConfigParser for handling application settings.
+    This class provides methods to read, write, and manage configuration files with support
+    for NextCloud synchronization settings, local cleanup options, and initial setup.
+    Attributes:
+        allow_no_value (bool): Allows empty values for comments in the config file."""
+
     def __init__(self) -> None:
         super().__init__()
         # Leere Werte für Kommentare erlauben
         self.allow_no_value = True
 
     def readcf(cf, path):
+        """Read a configuration file from the specified path."""
         config = cf.read(path)
         return config
 
     def getvalue(self, section, option):
+        """Retrieve a configuration value from a specific section and option."""
         if not self.has_section(section):
-            pass
-            # Exception ('{} section not found in config.ini'.format(section))
+            Exception ('{} section not found in config.ini'.format(section))
 
         elif not self.has_option(section, option):
             raise Exception(
@@ -32,6 +39,7 @@ class Config(ConfigParser):
             return self.get(section, option)
 
     def _defaultcf(self):
+        """Create and return a default configuration object with initial settings."""
         # create a default config object to work with
         # should only be used during the setup or Version verifing
         cf = self
@@ -51,11 +59,16 @@ class Config(ConfigParser):
         return cf
 
     def _getconfigfilename(self):
-        dir = pfd.user_config_dir(appname, appauthor)
+        """Get the configuration file path for the application.
+        This method constructs and returns the full path to the application's 
+        configuration file (config.ini) located in the user's configuration directory."""
+        dir = user_config_dir(appname, appauthor)
         configfile = "{}/config.ini".format(dir)
         return configfile
 
     def writecf(self):
+        """Write the current configuration to a configuration file.
+        If the parent directories don't exist, they are created automatically."""
         # custom config paths are not supported, plattformdir module is used to automatically safe the config in the site config directory
         cfile = Path(self._getconfigfilename())
         Path(cfile.parent).mkdir(parents=True, exist_ok=True)
@@ -63,6 +76,7 @@ class Config(ConfigParser):
             self.write(configfile)
 
     def setcfvalue(self, section, option, value):
+        """Set a configuration value and persist it to the configuration file."""
         # design to modifiy a single value
         # adds section if requiredß
         if not self.has_section(section):
@@ -72,6 +86,7 @@ class Config(ConfigParser):
         return self.initcf()
 
     def initcf(self):
+        """Initialize and load the configuration file."""
         # if no config-file is found, proceed to initial setup
         configfile = self._getconfigfilename()
         configfilep = Path(configfile)
@@ -86,6 +101,7 @@ class Config(ConfigParser):
             return cf
 
     def setupcf(self):
+        """Set up the configuration file interactively by prompting the user for necessary settings."""
         # create default config and modify it.
         # assume there are no valid settings. this will overwrite anny existing values
         cf = self._defaultcf()
@@ -136,6 +152,7 @@ class Config(ConfigParser):
 
 
 def get_yesno(question: str) -> bool:
+    """Prompts the user with a yes/no question and returns a boolean response."""
     while True:
         user_input = input(question + " (yes/no) ")
         if user_input.lower().strip() in ["yes", "y", "ja", "j", "continue", "c"]:
@@ -147,6 +164,7 @@ def get_yesno(question: str) -> bool:
 
 
 def get_answer(question: str) -> bool:
+    """Prompts the user with a question and returns their input as a string."""
     while True:
         user_input = input(question + " : ")
         if user_input is not None:
