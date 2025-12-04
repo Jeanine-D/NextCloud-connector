@@ -18,6 +18,9 @@ from urllib.request import Request, urlopen
 from urllib.error import URLError, HTTPError
 from datetime import datetime
 from datetime import timedelta
+from apscheduler.schedulers.background import BackgroundScheduler
+from apscheduler.jobstores.memory import MemoryJobStore
+from apscheduler.executors.pool import ThreadPoolExecutor, ProcessPoolExecutor
 # define date format to be used
 # should probably stick to utc time, but easier for me
 
@@ -177,15 +180,23 @@ def sync_files(nc, cfg):
                     file=newfile.name,
                 )
             else:
-                dlfile = nc.files.download(f)
-                newfile.write_bytes(dlfile)
-                downloaded_files += 1
+                try:
+                    dlfile = nc.files.download(f)
+                    newfile.write_bytes(dlfile)
+                    downloaded_files += 1
+                except NextcloudException as e:
+                    logger.error(f"Failed to download file {f.name}")
+                    nc_exception(e, f.name)
+                except Exception as e:
+                    logger.error(f"Unexpected error downloading file {f.name}: {e}")
         else:
             logger.info("The file already exists and will be skipped.", file=f.name)
             skipped_files += 1
 
     # Archiv files no longer in the next cloud
     # only run if remote files are found, else assume something went wrong and don't perform a clean up
+    archived_files =0
+    deleted_files = 0
     if len(remote_files) > 0:
         cleanup_mode = cfg.getvalue("LocalCleanUp", "Mode")
         logger.info(f"Cleanup Mode: {cleanup_mode}")
@@ -204,6 +215,7 @@ def sync_files(nc, cfg):
                 os.utime(
                     newpath, (datetime.now().timestamp(), datetime.now().timestamp())
                 )
+                archived_files+=1
 
             # Get archived files older than 10 days
             archive_path = Path(local_path / "archive")
@@ -221,6 +233,7 @@ def sync_files(nc, cfg):
                 logger.info(f"Delete file {Path(af).name}")
                 if af.exists():
                     af.unlink()
+                deleted_files+=1
 
         elif cleanup_mode.lower() == "delete" and len(cleanup_files) > 0:
             logger.info("Deleting files")
@@ -239,7 +252,9 @@ def sync_files(nc, cfg):
     ts = datetime.now().strftime("%d.%m.%Y %H:%M:%S")
     logger.info(f"Finished Sync at {ts}")
     cfg.setcfvalue("Sync", "lastsync", ts)
-    sys.exit(0)
+
+    logger.critical(f"Sync completed. Downloaded: {downloaded_files}; skipped: {skipped_files}; archived: {archived_files}; deleted({cleanup_mode}): {deleted_files}")
+
 
 
 def init_nctask(cfg):
@@ -256,14 +271,10 @@ def init_nctask(cfg):
         logger.info("We will use the following mode:", mode=mode)
         if mode == "syncdown":
             sync_files(nc, cfg)
+    print("Task completed. waiting for next task...")            
 
-    # SyncFiles()
-    # #result =SyncFiles()
-    # if result ==0:
-    #     logger.info("All Files were sucessfully downloaded.")
-    # else:
-    #     logger.warning("An error occured while downloading files. See previous messages for more detailed information.")
-
+def start_job():
+    pass
 
 def main():
     """Main entry point: load configuration, initialize logging, and start sync task."""
@@ -282,9 +293,18 @@ def main():
     # Initiate logging
     logger = initiate_logging(cfg)
     logger.info("Config File", version=cfg.getvalue("General", "Version"))
-
-    # todo:implementation of server logic
-    init_nctask(cfg)
+    
+    #init_nctask(cfg)    
+    scheduler = BackgroundScheduler()
+    sync_intervall=2
+    scheduler.add_job(init_nctask, 'interval',[cfg], minutes=sync_intervall)
+    scheduler.start()     
+    last_print_date =datetime.now()
+    sync = True
+    while sync:
+        if datetime.now() - last_print_date >= timedelta(minutes=1):
+            last_print_date = datetime.now()
+            scheduler.print_jobs()
 
 
 ########### Supporting functions ###########
@@ -302,7 +322,7 @@ def initiate_logging(cfg):
         else:
             log_level = "ERROR"
     else:
-        log_level = "INFO"
+        log_level = "ERROR"
 
     logging.setLoggerClass(log.Logger)
     global logger
