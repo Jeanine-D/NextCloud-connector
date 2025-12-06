@@ -305,14 +305,14 @@ def main():
     #run frist sync
     for job in scheduler.get_jobs():
         job.modify(next_run_time=datetime.now())
-    last_print_date =datetime.now()
+    #last_print_date =datetime.now()
     global sync
     sync = True
     while sync:
-        #print out status every 1 minutes
-        if datetime.now() - last_print_date >= timedelta(minutes=1):
-            last_print_date = datetime.now()
-            scheduler.print_jobs()
+        # #print out status every 1 minutes
+        # if datetime.now() - last_print_date >= timedelta(minutes=10):
+        #     last_print_date = datetime.now()
+        #     scheduler.print_jobs()
         pass
     
     logger.critical("Stopp signal recieved. Stopping syncing... bye!")
