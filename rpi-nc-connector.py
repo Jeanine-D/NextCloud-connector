@@ -5,6 +5,7 @@ __version__ = "0.1"
 __author__ = "Jeanine Dürst"
 
 # Import
+import signal
 import os
 import logging
 import sys
@@ -19,10 +20,6 @@ from urllib.error import URLError, HTTPError
 from datetime import datetime
 from datetime import timedelta
 from apscheduler.schedulers.background import BackgroundScheduler
-from apscheduler.jobstores.memory import MemoryJobStore
-from apscheduler.executors.pool import ThreadPoolExecutor, ProcessPoolExecutor
-# define date format to be used
-# should probably stick to utc time, but easier for me
 
 
 def nc_exception(e, *args):
@@ -221,15 +218,15 @@ def sync_files(nc, cfg):
             archive_path = Path(local_path / "archive")
             current_time = datetime.now().timestamp()
             cutoff_time = current_time - timedelta(days=10).total_seconds()
-            archived_files = [
+            archiv_files = [
                 f
                 for f in archive_path.glob("*")
                 if f.is_file() and f.stat().st_mtime < cutoff_time
             ]
             logger.info(
-                f"Found {len(archived_files)} archived files older than 10 days"
+                f"Found {len(archiv_files)} archived files older than 10 days"
             )
-            for af in archived_files:
+            for af in archiv_files:
                 logger.info(f"Delete file {Path(af).name}")
                 if af.exists():
                     af.unlink()
@@ -252,8 +249,10 @@ def sync_files(nc, cfg):
     ts = datetime.now().strftime("%d.%m.%Y %H:%M:%S")
     logger.info(f"Finished Sync at {ts}")
     cfg.setcfvalue("Sync", "lastsync", ts)
-
-    logger.critical(f"Sync completed. Downloaded: {downloaded_files}; skipped: {skipped_files}; archived: {archived_files}; deleted({cleanup_mode}): {deleted_files}")
+    status = (f"Sync completed. Downloaded: {downloaded_files}; skipped: {skipped_files}; archived: {archived_files}; deleted({cleanup_mode}): {deleted_files}")
+    logger.info(status)
+    #print status for pm2
+    print(status)
 
 
 
@@ -271,13 +270,16 @@ def init_nctask(cfg):
         logger.info("We will use the following mode:", mode=mode)
         if mode == "syncdown":
             sync_files(nc, cfg)
-    print("Task completed. waiting for next task...")            
-
-def start_job():
-    pass
+    #print("Task completed. waiting for next task...")    
+            
 
 def main():
     """Main entry point: load configuration, initialize logging, and start sync task."""
+
+    #register the signal with Signal handler
+    signal.signal(signal.SIGINT,SignalHandler_SIGINT)
+    
+#infinite signal from which we have to escape
     # First parse config File for important settings
     try:
         cfg = config.Config()
@@ -296,16 +298,24 @@ def main():
     
     #init_nctask(cfg)    
     scheduler = BackgroundScheduler()
-    sync_intervall=2
-    scheduler.add_job(init_nctask, 'interval',[cfg], minutes=sync_intervall)
+    sync_intervall=cfg.getvalue('Sync', 'intervall')
+    scheduler.add_job(init_nctask, 'interval',[cfg], minutes=int(sync_intervall))
     scheduler.start()     
+    logger.critical(f"Programm sucessfully startet. Beginning sync now! The intervall is {sync_intervall}.")
+    #run frist sync
+    for job in scheduler.get_jobs():
+        job.modify(next_run_time=datetime.now())
     last_print_date =datetime.now()
+    global sync
     sync = True
     while sync:
+        #print out status every 1 minutes
         if datetime.now() - last_print_date >= timedelta(minutes=1):
             last_print_date = datetime.now()
             scheduler.print_jobs()
-
+        pass
+    
+    logger.critical("Stopp signal recieved. Stopping syncing... bye!")
 
 ########### Supporting functions ###########
 
@@ -357,6 +367,13 @@ def setup(cf):
     """Run initial setup configuration for the application."""
     # use Version to manage update and ensure consistency
     cf.setupcf()
+
+#signalhandler to stop programm
+def SignalHandler_SIGINT(SignalNumber,Frame):
+    """Signal handler for SIGINT (Ctrl+C/stop from PM2) interrupt."""
+
+    global sync
+    sync = False
 
 
 if __name__ == "__main__":

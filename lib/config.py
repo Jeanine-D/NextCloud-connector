@@ -54,6 +54,7 @@ class Config(ConfigParser):
             "LocalDir": "",
         }
         cf["LocalCleanUp"] = {"Mode": "archive", "retentiondays": "10"}
+        cf["Sync"] = {"intervall": "5"}
         # Debug is optional, will get parsed if present, log_path is currently not implemented
         # cf['Debug'] = {'; Loglevel needs to be of the python logging class.' :'','log_level':'ERROR', 'log_path':''}
         return cf
@@ -143,7 +144,13 @@ class Config(ConfigParser):
                 if result2.isinstance(int):
                     cf.set("LocalCleanUp", "retentiondays", result2)
                     break
-
+        #Sync Settings:
+        while True:
+            result = get_answer("Please specify the invervall in minutes in which the connector checkfs for new files.")
+            if result.isinstance(int):
+                cf.set("Sync", "intervall", result)
+                break
+                
         self.writecf(cf)
         return self.initcf()
 
