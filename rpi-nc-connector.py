@@ -249,7 +249,7 @@ def sync_files(nc, cfg):
     ts = datetime.now().strftime("%d.%m.%Y %H:%M:%S")
     logger.info(f"Finished Sync at {ts}")
     cfg.setcfvalue("Sync", "lastsync", ts)
-    status = (f"Sync completed. Downloaded: {downloaded_files}; skipped: {skipped_files}; archived: {archived_files}; deleted({cleanup_mode}): {deleted_files}")
+    status = (f"{datetime.now().strftime("%m.%d.%Y %H:%M:%S")} - Sync completed. Downloaded: {downloaded_files}; skipped: {skipped_files}; archived: {archived_files}; deleted({cleanup_mode}): {deleted_files}")
     logger.info(status)
     #print status for pm2
     print(status)
@@ -294,6 +294,8 @@ def main():
 
     # Initiate logging
     logger = initiate_logging(cfg)
+    level = logger.level
+    logger.setLevel(logging.INFO)
     logger.info("Config File", version=cfg.getvalue("General", "Version"))
     
     #init_nctask(cfg)    
@@ -301,7 +303,9 @@ def main():
     sync_intervall=cfg.getvalue('Sync', 'intervall')
     scheduler.add_job(init_nctask, 'interval',[cfg], minutes=int(sync_intervall))
     scheduler.start()     
-    logger.critical(f"Programm sucessfully startet. Beginning sync now! The intervall is {sync_intervall}.")
+    pm2_info_log(f"Programm sucessfully started. Beginning sync now! The intervall is {sync_intervall}.")
+    #switch to standard logging. 
+    logger.setLevel(level)
     #run frist sync
     for job in scheduler.get_jobs():
         job.modify(next_run_time=datetime.now())
@@ -314,8 +318,10 @@ def main():
         #     last_print_date = datetime.now()
         #     scheduler.print_jobs()
         pass
-    
-    logger.critical("Stopp signal recieved. Stopping syncing... bye!")
+
+    logger.setLevel(logging.INFO)
+    pm2_info_log("Stopp signal recieved. Stopping syncing... bye!")
+
 
 ########### Supporting functions ###########
 
@@ -374,6 +380,11 @@ def SignalHandler_SIGINT(SignalNumber,Frame):
 
     global sync
     sync = False
+
+def pm2_info_log(text):
+    """Logs a message to both stdout and the logger at INFO level."""
+    print (text)
+    logger.info(text)
 
 
 if __name__ == "__main__":
