@@ -112,7 +112,7 @@ class CustomFileHandler(logging.handlers.RotatingFileHandler):
        super().__init__(log_file, encoding="UTF-8",backupCount=10, maxBytes=100000000)
        formatter = CustomFormatter(
            "%(asctime)s - %(levelname)s - %(message)s",
-           datefmt="%m.%d.%Y %H:%M:%S",
+           datefmt="%d.%m.%Y %H:%M:%S",
        )
        self.setFormatter(formatter)
        self.setLevel(logging.INFO)

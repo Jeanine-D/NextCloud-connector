@@ -47,7 +47,6 @@ class Config(ConfigParser):
         # default Version 1.0, required updates are handlet in init of main program
         cf["General"] = {"Version": 1.0}
         cf["NextCloud"] = {
-            "Mode": "syncdown",
             "Url": "",
             "Username": "Dürst",
             "Password": ""
@@ -110,17 +109,18 @@ class Config(ConfigParser):
         return result
 
 
-    def get_mode(self):
+    def get_syncmode(self):
         modes= """ Currently NextCloud connector supports the following operating modes:
                     Upload/Download:    Uploads/Downloads file not found on NextCloud/local folder.
                     SyncUp/SyncDown:    Sync's files between the local folder/NextCloud and NextCloud/local folder. This mode also supports
                                         deleting/archiving no longer used files.
                     Sync:               Sync's all files. 
                 """
-        print("Test")
+        print(modes)
         while True:
             result = get_answer("Please specify the operating mode(Upload/Download/SyncUp/SyncDown/Sync): ")
-            validanswers=['Upload', 'Download', 'SyncUp', 'SyncDown', 'Sync']
+            #modes in lowercase
+            validanswers=['upload', 'download', 'syncup', 'syncdown', 'sync']
             if result.lower() in validanswers:
                 break
             else:
@@ -137,28 +137,27 @@ class Config(ConfigParser):
         # currently the config-file Version is 1.0
         cf.set("General", "Version", "1.0")
 
-        # # ask for values, username last, so that the password comes next
-        # nextcloudsettings = {
-        #     "url": "Please provide the url of your NextCloud installation. Include https://:",
-        #     "username": "Please provide the username of your NextCloud installation:",
-        # }
+        # ask for values, username last, so that the password comes next
+        nextcloudsettings = {
+            "url": "Please provide the url of your NextCloud installation. Include https://:",
+            "username": "Please provide the username of your NextCloud installation:",
+        }
 
-        # for key, value in nextcloudsettings.items():
-        #     result = get_answer(value)
-        #     cf.set("NextCloud", key, result)
+        for key, value in nextcloudsettings.items():
+            result = get_answer(value)
+            cf.set("NextCloud", key, result)
 
-        # # app password should be used,
-        # password = getpass.getpass(
-        #     "Please provide a corresponding App Password. \nPlease see NextCloud documentation how to configure an App Password!:"
-        # )
-        # cf.set("NextCloud", "password", password)
+        # app password should be used,
+        password = getpass.getpass(
+            "Please provide a corresponding App Password. \nPlease see NextCloud documentation how to configure an App Password!:"
+        )
+        cf.set("NextCloud", "password", password)
 
         #ask for folders:
         while True:
             local_dir =self.get_folder('local')
-            print (local_dir)
             remote_dir=self.get_folder('remote')
-            operation_mode=self.get_mode
+            operation_mode=self.get_syncmode()
             section='folder:' +local_dir
             if not cf.has_section(section):
                 cf[section]={'local_dir':local_dir, 'remote_dir':remote_dir, 'operation_mode':operation_mode}
@@ -171,29 +170,41 @@ class Config(ConfigParser):
         #Sync Settings:
         while True:
             result = get_answer("Please specify the invervall in minutes in which the connector checkfs for new files.")
-            if isinstance(result,int):
+            try:
+                int(result)
                 cf.set("Sync", "intervall", result)
                 break
+            except ValueError:
+                print("Please provide a valid number of minutes!")
 
-        result = get_answer("""Please specify which mode to use for cleanup. Can be either delete or archive. \nDelete will immediately delete all files no longer on the master system.\n
-                       Archive will archive files for a set amount of days before they're delete. Archive recommende!\n
-                          Leave empty or input any other value to not perform any""")
+        result = get_answer( """Please specify which mode to use for cleanup. Can be either delete or archive. 
+                                Delete will immediately delete all files no longer on the master system.
+                                Archive will archive files for a set amount of days before they are deleted. Archiving is recommended!
+                                Leave empty or input any other value will achive for 10 days.""")
         if result.lower() == "delete":
-            answer = get_yesno(
-                "No longer synced files will be automatically deleted! Are you sure?"
-            )
+            answer = get_yesno("No longer synced files will be automatically deleted! Are you sure?")
             if answer:
                 cf.set("LocalCleanUp", "Mode", "delete")
+            else:
+                print("Please runs setup agin.")
+                sys.exit(1)
         elif result.lower() == "archive":
             cf.set("LocalCleanUp", "Mode", "archive")
             while True:
-                result2 = get_answer("How many times should the files be keept?")
-                if result2.isinstance(int):
+                result2 = get_answer("How many days should the files be keept?")
+                try:
+                    int(result2)
                     cf.set("LocalCleanUp", "retentiondays", result2)
                     break
+                except ValueError:
+                    print("Please provided a valid number of days!")
+        else:
+            cf.set("LocalCleanUp", "Mode", "archive")
+            cf.set("LocalCleanUp", "retentiondays", '10')
+            print("No longer needed files are archived for 10 days before deletion.")
 
                 
-        self.writecf(cf)
+        self.writecf()
         return self.initcf()
 
 
@@ -223,10 +234,15 @@ def get_answer(question: str) -> bool:
 
 def main():
     cf = Config()
-    if Path(cf._getconfigfilename()).exists():
+    configfile = Path(cf._getconfigfilename()) 
+    if configfile.exists():
         print("There is already a config file!")
         if not get_yesno("Do you want to write a new config file? This will overwrite the existing config!"):
-            sys.exit(0)    
+            print("No changes have been made!")
+            sys.exit(0)
+        else:
+            configfile.replace(str(configfile)+'_bak')    
+            pass
     #call setup:
     cf.setupcf()
     
