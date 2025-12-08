@@ -21,9 +21,10 @@ A Python-based tool for automatically synchronizing files between a NextCloud in
 
 ## Requirements
 
-- Python 3.x
+- Python 3.7+ (minimum version will be set based on your installed Python during installation)
 - NextCloud instance with valid credentials
 - App password (recommended for NextCloud authentication)
+- Node.js and npm (for PM2 process manager - automatically installed by install.sh)
 
 ## Dependencies
 
@@ -35,18 +36,53 @@ This project depends on the following Python packages:
 
 ## Installation
 
+### Automated Installation (Recommended)
+
 1. Clone the repository:
 ```bash
 git clone https://codeberg.org/Jeanine/RPI-NC-connector.git
 cd RPI-NC-connector
 ```
 
-2. Install dependencies:
+2. Make the installation script executable and run it:
+```bash
+chmod +x install.sh
+./install.sh
+```
+
+The installation script will:
+- Check for Python 3 and pip
+- Install all Python dependencies
+- Install Node.js and PM2 (if not already installed)
+- Run the configuration setup wizard
+- Configure PM2 to manage the application
+- Set up automatic startup on system boot
+
+### Manual Installation
+
+1. Clone the repository:
+```bash
+git clone https://codeberg.org/Jeanine/RPI-NC-connector.git
+cd RPI-NC-connector
+```
+
+2. Install Python dependencies:
 ```bash
 pip install nc_py_api platformdirs apscheduler
 ```
 
-3. Run the initial setup:
+3. Install Node.js and PM2 (for production deployment):
+```bash
+# Install Node.js (if not already installed)
+# On Debian/Ubuntu/Raspberry Pi OS:
+curl -fsSL https://deb.nodesource.com/setup_lts.x | sudo -E bash -
+sudo apt-get install -y nodejs
+
+# Install PM2 globally
+sudo npm install -g pm2
+```
+
+4. Run the initial setup:
 ```bash
 python lib/config.py
 ```
@@ -121,8 +157,19 @@ log_level = ERROR
 
 ### Running the Connector
 
+**Standalone mode:**
 ```bash
 python rpi-nc-connector.py
+```
+
+**With PM2 (recommended for production):**
+
+If you used the automated installation script, the application is already running with PM2. Otherwise:
+
+```bash
+pm2 start rpi-nc-connector.py --name nc-connector --interpreter python3
+pm2 save
+pm2 startup
 ```
 
 The program will:
@@ -131,20 +178,37 @@ The program will:
 3. Start background scheduler
 4. Begin syncing at configured intervals
 
-### Running with PM2
+### Managing with PM2
 
-For production deployments with automatic restart and monitoring:
-
+**Check status:**
 ```bash
-pm2 start rpi-nc-connector.py --name nc-connector --interpreter python3
-pm2 save
-pm2 startup
+pm2 status
+```
+
+**View logs:**
+```bash
+pm2 logs nc-connector
+```
+
+**Restart the connector:**
+```bash
+pm2 restart nc-connector
+```
+
+**Stop the connector:**
+```bash
+pm2 stop nc-connector
+```
+
+**Remove from PM2:**
+```bash
+pm2 delete nc-connector
 ```
 
 ### Stopping the Connector
 
-- **Interactive**: Press `Ctrl+C`
-- **PM2**: `pm2 stop nc-connector`
+- **Interactive mode**: Press `Ctrl+C`
+- **PM2 mode**: `pm2 stop nc-connector`
 
 The program will gracefully shut down and log the stop event.
 
@@ -174,6 +238,7 @@ Available log levels:
 ```
 RPI-NC-connector/
 ├── rpi-nc-connector.py    # Main application entry point
+├── install.sh             # Automated installation script
 ├── lib/
 │   ├── config.py          # Configuration management
 │   └── logger.py          # Custom logging implementation
