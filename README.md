@@ -127,7 +127,7 @@ The setup wizard will guide you through configuring:
 The configuration file is automatically stored in the platform-specific config directory:
 - Linux: `~/.config/rpi-nc-connector/config.ini`
 - macOS: `~/Library/Application Support/rpi-nc-connector/config.ini`
-- Windows: `%APPDATA%\Jeanine\rpi-nc-connector\config.ini`
+- Windows: `%APPDATA%\YOUR_USER\rpi-nc-connector\config.ini`
 
 ### Manual Configuration
 
