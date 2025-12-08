@@ -1,7 +1,212 @@
 # RPI-NC-connector
 
-This is intended to be a tool to automatically download files from a NextCloud Instance to your Raspberry PI or other nix systems. Anything really that runs python 3. 
+A Python-based tool for automatically synchronizing files between a NextCloud instance and your Raspberry Pi or other *nix systems. This tool provides flexible sync modes including download-only, upload-only, and bidirectional synchronization with automatic cleanup of obsolete files.
 
-This is a personal project of mine and I can't promise anything beyond the functions I need for me projects. Contributions are welcome tough. 
+## Features
 
-This project depends on nc_py_api to be installed. Please see their site for more information and copyright notice: https://github.com/cloud-py-api/nc_py_api
+- **Automatic File Synchronization**: Continuously sync files between NextCloud and local directories
+- **Multiple Sync Modes**: 
+  - Upload: Upload files not found on NextCloud
+  - Download: Download files not found locally
+  - SyncUp: Sync from local to NextCloud with cleanup
+  - SyncDown: Sync from NextCloud to local with cleanup
+  - Sync: Full bidirectional synchronization
+- **Smart Cleanup**: 
+  - Archive mode: Move obsolete files to archive folder with configurable retention period
+  - Delete mode: Immediately delete obsolete files
+- **Scheduled Execution**: Configurable sync intervals using background scheduler
+- **Comprehensive Logging**: Custom logging with file rotation and multiple log levels (TRACE, DEBUG, INFO, WARNING, ERROR, CRITICAL)
+- **Interactive Setup**: User-friendly configuration wizard
+- **PM2 Compatible**: Designed to work with PM2 process manager for production deployments
+
+## Requirements
+
+- Python 3.x
+- NextCloud instance with valid credentials
+- App password (recommended for NextCloud authentication)
+
+## Dependencies
+
+This project depends on the following Python packages:
+
+- `nc_py_api` - NextCloud Python API client ([GitHub](https://github.com/cloud-py-api/nc_py_api))
+- `platformdirs` - Platform-specific directory paths
+- `apscheduler` - Background task scheduling
+
+## Installation
+
+1. Clone the repository:
+```bash
+git clone https://codeberg.org/Jeanine/RPI-NC-connector.git
+cd RPI-NC-connector
+```
+
+2. Install dependencies:
+```bash
+pip install nc_py_api platformdirs apscheduler
+```
+
+3. Run the initial setup:
+```bash
+python lib/config.py
+```
+
+Or run the main program, which will prompt for setup if no configuration exists:
+```bash
+python rpi-nc-connector.py
+```
+
+## Configuration
+
+### Initial Setup
+
+The setup wizard will guide you through configuring:
+
+1. **NextCloud Connection**:
+   - NextCloud URL (must use HTTPS)
+   - Username
+   - App Password (recommended - see NextCloud documentation)
+
+2. **Folder Mappings**:
+   - Local directory path (absolute or relative to home)
+   - Remote NextCloud directory path
+   - Sync operation mode
+   - Multiple folder pairs can be configured
+
+3. **Sync Settings**:
+   - Sync interval in minutes
+
+4. **Cleanup Mode**:
+   - **Archive** (recommended): Files are moved to an archive folder and deleted after a retention period (default: 10 days)
+   - **Delete**: Files are immediately deleted when no longer on the master system
+
+### Configuration File Location
+
+The configuration file is automatically stored in the platform-specific config directory:
+- Linux: `~/.config/rpi-nc-connector/config.ini`
+- macOS: `~/Library/Application Support/rpi-nc-connector/config.ini`
+- Windows: `%APPDATA%\Jeanine\rpi-nc-connector\config.ini`
+
+### Manual Configuration
+
+You can manually edit `config.ini`:
+
+```ini
+[General]
+version = 1.0
+
+[NextCloud]
+url = https://your-nextcloud-instance.com
+username = your-username
+password = your-app-password
+
+[folder:/path/to/local/folder]
+local_dir = /path/to/local/folder
+remote_dir = /path/on/nextcloud
+operation_mode = syncdown
+
+[Sync]
+intervall = 5
+lastsync = 01.01.2024 12:00:00
+
+[LocalCleanUp]
+mode = archive
+retentiondays = 10
+
+[Debug]
+log_level = ERROR
+```
+
+## Usage
+
+### Running the Connector
+
+```bash
+python rpi-nc-connector.py
+```
+
+The program will:
+1. Load configuration
+2. Initialize NextCloud connection
+3. Start background scheduler
+4. Begin syncing at configured intervals
+
+### Running with PM2
+
+For production deployments with automatic restart and monitoring:
+
+```bash
+pm2 start rpi-nc-connector.py --name nc-connector --interpreter python3
+pm2 save
+pm2 startup
+```
+
+### Stopping the Connector
+
+- **Interactive**: Press `Ctrl+C`
+- **PM2**: `pm2 stop nc-connector`
+
+The program will gracefully shut down and log the stop event.
+
+## Logging
+
+Logs are stored in platform-specific log directories:
+- Linux: `~/.local/share/rpi-nc-connector/`
+- macOS: `~/Library/Logs/rpi-nc-connector/`
+- Windows: `%APPDATA%\Jeanine\rpi-nc-connector\Logs\`
+
+Log files:
+- Automatically rotate when reaching 100MB
+- Keep up to 10 backup files
+- New log file created on each startup
+- Configurable log levels in `config.ini`
+
+Available log levels:
+- `TRACE` (5): Most detailed
+- `DEBUG` (10)
+- `INFO` (20)
+- `WARNING` (30)
+- `ERROR` (40): Default
+- `CRITICAL` (50)
+
+## Project Structure
+
+```
+RPI-NC-connector/
+├── rpi-nc-connector.py    # Main application entry point
+├── lib/
+│   ├── config.py          # Configuration management
+│   └── logger.py          # Custom logging implementation
+└── README.md              # This file
+```
+
+## Current Limitations
+
+- This is a personal project with features implemented as needed
+- Currently, only `syncdown` mode is fully implemented in the main script
+- Custom log paths are not yet supported (uses platform defaults)
+- Home directory syncing requires full absolute path
+
+## Contributing
+
+Contributions are welcome! This is a personal project, but pull requests and suggestions are appreciated.
+
+## License
+
+Please see the project repository for license information: https://codeberg.org/Jeanine/RPI-NC-connector
+
+## Credits
+
+This project uses [nc_py_api](https://github.com/cloud-py-api/nc_py_api) for NextCloud integration. Please see their repository for copyright and license information.
+
+## Author
+
+Jeanine Dürst
+
+## Version
+
+Current version: 0.1
+
+---
+
+**Note**: This tool requires a valid NextCloud instance and appropriate credentials. Using App Passwords instead of your main password is strongly recommended for security.
