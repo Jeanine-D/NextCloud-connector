@@ -28,11 +28,15 @@ A Python-based tool for automatically synchronizing files between a NextCloud in
 
 ## Dependencies
 
-This project depends on the following Python packages:
+This project depends on the following Python packages (minimum versions will be set based on your installation):
 
 - `nc_py_api` - NextCloud Python API client ([GitHub](https://github.com/cloud-py-api/nc_py_api))
 - `platformdirs` - Platform-specific directory paths
 - `apscheduler` - Background task scheduling
+
+**Note:** The install.sh script will automatically detect your installed versions and create a `requirements.txt` file with the appropriate minimum version requirements. This ensures compatibility with your system.
+
+To see the exact versions required after installation, check the generated `requirements.txt` file in the project directory.
 
 ## Installation
 
@@ -53,6 +57,8 @@ chmod +x install.sh
 The installation script will:
 - Check for Python 3 and pip
 - Install all Python dependencies
+- Generate `requirements.txt` with your installed versions
+- Update README with version requirements
 - Install Node.js and PM2 (if not already installed)
 - Run the configuration setup wizard
 - Configure PM2 to manage the application
@@ -217,7 +223,7 @@ The program will gracefully shut down and log the stop event.
 Logs are stored in platform-specific log directories:
 - Linux: `~/.local/share/rpi-nc-connector/`
 - macOS: `~/Library/Logs/rpi-nc-connector/`
-- Windows: `%APPDATA%\Jeanine\rpi-nc-connector\Logs\`
+- Windows: `%APPDATA%\YOUR_USER\rpi-nc-connector\Logs\`
 
 Log files:
 - Automatically rotate when reaching 100MB
@@ -239,6 +245,7 @@ Available log levels:
 RPI-NC-connector/
 ├── rpi-nc-connector.py    # Main application entry point
 ├── install.sh             # Automated installation script
+├── requirements.txt       # Python package requirements (auto-generated)
 ├── lib/
 │   ├── config.py          # Configuration management
 │   └── logger.py          # Custom logging implementation
@@ -260,10 +267,6 @@ Contributions are welcome! This is a personal project, but pull requests and sug
 
 Please see the project repository for license information: https://codeberg.org/Jeanine/RPI-NC-connector
 
-## Credits
-
-This project uses [nc_py_api](https://github.com/cloud-py-api/nc_py_api) for NextCloud integration. Please see their repository for copyright and license information.
-
 ## Author
 
 Jeanine Dürst
@@ -271,7 +274,3 @@ Jeanine Dürst
 ## Version
 
 Current version: 0.1
-
----
-
-**Note**: This tool requires a valid NextCloud instance and appropriate credentials. Using App Passwords instead of your main password is strongly recommended for security.

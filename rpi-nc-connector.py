@@ -249,7 +249,7 @@ def sync_files(nc, cfg):
     ts = datetime.now().strftime("%d.%m.%Y %H:%M:%S")
     logger.info(f"Finished Sync at {ts}")
     cfg.setcfvalue("Sync", "lastsync", ts)
-    status = (f"{datetime.now().strftime("%m.%d.%Y %H:%M:%S")} - Sync completed. Downloaded: {downloaded_files}; skipped: {skipped_files}; archived: {archived_files}; deleted({cleanup_mode}): {deleted_files}")
+    status = (f"{datetime.now().strftime("%d.%m.%Y %H:%M:%S")} - Sync completed. Downloaded: {downloaded_files}; skipped: {skipped_files}; archived: {archived_files}; deleted({cleanup_mode}): {deleted_files}")
     logger.info(status)
     #print status for pm2
     print(status)
