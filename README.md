@@ -42,13 +42,21 @@ To see the exact versions required after installation, check the generated `requ
 
 ### Automated Installation (Recommended)
 
-1. Clone the repository:
+1. Install or Update git and pip on *nix systems:
+```bash
+sudo apt update && sudo apt grade
+sudo apt install git python3-pip
+```
+For windows install Python3 and git manually. See their websites for instructions.
+For os x, I recommend downloading the newest version of Python 3. 
+
+2. Clone the repository:
 ```bash
 git clone https://codeberg.org/Jeanine/NextCloud-connector.git
 cd NextCloud-connector
 ```
 
-2. Make the installation script executable and run it:
+3. Make the installation script executable and run it:
 ```bash
 chmod +x install.sh
 ./install.sh
@@ -66,18 +74,26 @@ The installation script will:
 
 ### Manual Installation
 
-1. Clone the repository:
+1. Install or Update git and pip on *nix systems:
+```bash
+sudo apt update && sudo apt grade
+sudo apt install git python3-pip
+```
+For windows install Python3 and git manually. See their websites for instructions.
+For os x, I recommend downloading the newest version of Python 3. 
+
+2. Clone the repository:
 ```bash
 git clone https://codeberg.org/Jeanine/NextCloud-connector.git
 cd NextCloud-connector
 ```
 
-2. Install Python dependencies:
+3. Install Python dependencies:
 ```bash
 pip install nc_py_api platformdirs apscheduler
 ```
 
-3. Install Node.js and PM2 (for production deployment):
+4. Install Node.js and PM2 (for production deployment):
 ```bash
 # Install Node.js (if not already installed)
 # On Debian/Ubuntu/Raspberry Pi OS:
@@ -88,7 +104,7 @@ sudo apt-get install -y nodejs
 sudo npm install -g pm2
 ```
 
-4. Run the initial setup:
+5. Run the initial setup:
 ```bash
 python lib/config.py
 ```
