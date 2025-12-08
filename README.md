@@ -75,7 +75,7 @@ The installation script will:
 
 1. Install or Update git and pip on *nix systems:
 ```bash
-sudo apt update && sudo apt grade
+sudo apt update && sudo apt upgrade
 sudo apt install git python3-pip python3-venv
 ```
 For windows install Python3 and git manually. See their websites for instructions.
@@ -93,7 +93,7 @@ python3 -m venv venv
 source venv/bin/activate  # On Windows: venv\Scripts\activate
 ```
 
-4. Install Python dependencies:
+4. Upgrade pip and install Python dependencies:
 ```bash
 pip install --upgrade pip
 pip install -r requirements.txt
@@ -110,7 +110,7 @@ sudo apt-get install -y nodejs
 sudo npm install -g pm2
 ```
 
-6. Run the initial setup:
+6. Run the initial setup (with venv activated):
 ```bash
 python lib/config.py
 ```
@@ -119,6 +119,8 @@ Or run the main program, which will prompt for setup if no configuration exists:
 ```bash
 python NextCloud-connector.py
 ```
+
+**Note:** Remember to activate the virtual environment (`source venv/bin/activate`) before running the application manually.
 
 ## Configuration
 
