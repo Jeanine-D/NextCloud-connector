@@ -31,7 +31,6 @@ if [ "$PYTHON_MAJOR" -lt 3 ] || ([ "$PYTHON_MAJOR" -eq 3 ] && [ "$PYTHON_MINOR" 
     exit 1
 fi
 
-PYTHON_VERSION=$(python3 --version | cut -d' ' -f2)
 echo -e "${GREEN}✓ Python 3 found: $PYTHON_VERSION${NC}"
 
 # Check if pip is installed
@@ -42,10 +41,45 @@ if ! command -v pip3 &> /dev/null; then
 fi
 echo -e "${GREEN}✓ pip3 found${NC}"
 
-# Install Python dependencies
+# Get the absolute path of the script directory
+SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
+VENV_DIR="$SCRIPT_DIR/venv"
+
+# Check if requirements.txt exists
+if [ ! -f "$SCRIPT_DIR/requirements.txt" ]; then
+    echo -e "${RED}Error: requirements.txt not found in $SCRIPT_DIR${NC}"
+    exit 1
+fi
+
+# Create virtual environment
 echo ""
-echo "Installing Python dependencies..."
-pip3 install nc_py_api platformdirs apscheduler
+echo "Creating Python virtual environment..."
+if [ -d "$VENV_DIR" ]; then
+    echo -e "${YELLOW}Virtual environment already exists. Removing old venv...${NC}"
+    rm -rf "$VENV_DIR"
+fi
+
+python3 -m venv "$VENV_DIR"
+
+if [ $? -eq 0 ]; then
+    echo -e "${GREEN}✓ Virtual environment created successfully${NC}"
+else
+    echo -e "${RED}Error: Failed to create virtual environment${NC}"
+    exit 1
+fi
+
+# Activate virtual environment
+echo "Activating virtual environment..."
+source "$VENV_DIR/bin/activate"
+
+# Upgrade pip in venv
+echo "Upgrading pip..."
+pip install --upgrade pip
+
+# Install Python dependencies from requirements.txt
+echo ""
+echo "Installing Python dependencies from requirements.txt..."
+pip install -r "$SCRIPT_DIR/requirements.txt"
 
 if [ $? -eq 0 ]; then
     echo -e "${GREEN}✓ Python dependencies installed successfully${NC}"
@@ -104,16 +138,15 @@ else
     echo -e "${GREEN}✓ PM2 already installed: v$PM2_VERSION${NC}"
 fi
 
-# Get the absolute path of the script directory
-SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 MAIN_SCRIPT="$SCRIPT_DIR/NextCloud-connector.py"
+PYTHON_VENV="$VENV_DIR/bin/python3"
 
 # Run configuration setup
 echo ""
 echo "=================================="
 echo "Configuration Setup"
 echo "=================================="
-python3 "$SCRIPT_DIR/lib/config.py"
+"$PYTHON_VENV" "$SCRIPT_DIR/lib/config.py"
 
 if [ $? -ne 0 ]; then
     echo -e "${RED}Configuration setup failed or was cancelled.${NC}"
@@ -130,9 +163,9 @@ echo "=================================="
 pm2 stop nc-connector 2>/dev/null || true
 pm2 delete nc-connector 2>/dev/null || true
 
-# Start the application with PM2
+# Start the application with PM2 using venv Python
 echo "Starting NextCloud-Connector with PM2..."
-pm2 start "$MAIN_SCRIPT" --name nc-connector --interpreter python3
+pm2 start "$MAIN_SCRIPT" --name nc-connector --interpreter "$PYTHON_VENV"
 
 if [ $? -eq 0 ]; then
     echo -e "${GREEN}✓ Application started with PM2${NC}"
@@ -156,6 +189,12 @@ echo "=================================="
 echo -e "${GREEN}Installation Complete!${NC}"
 echo "=================================="
 echo ""
+echo "Virtual environment location:"
+echo "  $VENV_DIR"
+echo ""
+echo "To manually activate the virtual environment:"
+echo "  source $VENV_DIR/bin/activate"
+echo ""
 echo "Useful PM2 commands:"
 echo "  pm2 status              - Check application status"
 echo "  pm2 logs nc-connector   - View application logs"
@@ -164,7 +203,7 @@ echo "  pm2 stop nc-connector   - Stop the application"
 echo "  pm2 delete nc-connector - Remove from PM2"
 echo ""
 echo "Configuration file location:"
-python3 -c "from platformdirs import user_config_dir; print('  ' + user_config_dir('NextCloud-connector', 'Jeanine') + '/config.ini')"
+"$PYTHON_VENV" -c "from platformdirs import user_config_dir; print('  ' + user_config_dir('NextCloud-connector', 'Jeanine') + '/config.ini')"
 echo ""
 echo "Log file location:"
-python3 -c "from platformdirs import user_log_dir; print('  ' + user_log_dir('NextCloud-connector', 'Jeanine') + '/')"
+"$PYTHON_VENV" -c "from platformdirs import user_log_dir; print('  ' + user_log_dir('NextCloud-connector', 'Jeanine') + '/')"

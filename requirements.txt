@@ -1,0 +1,5 @@
+APScheduler==3.11.1
+nc-py-api==0.23.0
+platformdirs==4.5.0
+signals==0.0.2
+urllib3-future==2.14.908

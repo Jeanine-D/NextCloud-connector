@@ -21,22 +21,22 @@ A Python-based tool for automatically synchronizing files between a NextCloud in
 
 ## Requirements
 
-- Python 3.7+ (minimum version will be set based on your installed Python during installation)
+- Python 3.14+ with venv support
 - NextCloud instance with valid credentials
 - App password (recommended for NextCloud authentication)
 - Node.js and npm (for PM2 process manager - automatically installed by install.sh)
 
 ## Dependencies
 
-This project depends on the following Python packages (minimum versions will be set based on your installation):
+This project depends on the following Python packages:
 
-- `nc_py_api` - NextCloud Python API client ([GitHub](https://github.com/cloud-py-api/nc_py_api))
-- `platformdirs` - Platform-specific directory paths
-- `apscheduler` - Background task scheduling
+- `nc_py_api>=0.23.0` - NextCloud Python API client ([GitHub](https://github.com/cloud-py-api/nc_py_api))
+- `platformdirs>=4.5.0` - Platform-specific directory paths
+- `apscheduler>=3.11.1` - Background task scheduling
+- `urllib3-future>=2.14.908` - HTTP library with HTTP/2 support
+- `signals>=0.0.2` - Signal handling utilities
 
-**Note:** The install.sh script will automatically detect your installed versions and create a `requirements.txt` file with the appropriate minimum version requirements. This ensures compatibility with your system.
-
-To see the exact versions required after installation, check the generated `requirements.txt` file in the project directory.
+Dependencies are managed via `requirements.txt`. The versions listed above are installed by the automated installer.
 
 ## Installation
 
@@ -45,7 +45,7 @@ To see the exact versions required after installation, check the generated `requ
 1. Install or Update git and pip on *nix systems:
 ```bash
 sudo apt update && sudo apt grade
-sudo apt install git python3-pip
+sudo apt install git python3-pip python3-venv
 ```
 For windows install Python3 and git manually. See their websites for instructions.
 For os x, I recommend downloading the newest version of Python 3. 
@@ -63,13 +63,12 @@ chmod +x install.sh
 ```
 
 The installation script will:
-- Check for Python 3 and pip
-- Install all Python dependencies
-- Generate `requirements.txt` with your installed versions
-- Update README with version requirements
+- Check for Python 3.14+ and pip
+- Create a Python virtual environment
+- Install all Python dependencies from requirements.txt
 - Install Node.js and PM2 (if not already installed)
 - Run the configuration setup wizard
-- Configure PM2 to manage the application
+- Configure PM2 to manage the application with the venv Python
 - Set up automatic startup on system boot
 
 ### Manual Installation
@@ -77,7 +76,7 @@ The installation script will:
 1. Install or Update git and pip on *nix systems:
 ```bash
 sudo apt update && sudo apt grade
-sudo apt install git python3-pip
+sudo apt install git python3-pip python3-venv
 ```
 For windows install Python3 and git manually. See their websites for instructions.
 For os x, I recommend downloading the newest version of Python 3. 
@@ -88,12 +87,19 @@ git clone https://codeberg.org/Jeanine/NextCloud-connector.git
 cd NextCloud-connector
 ```
 
-3. Install Python dependencies:
+3. Create and activate a virtual environment:
 ```bash
-pip install nc_py_api platformdirs apscheduler
+python3 -m venv venv
+source venv/bin/activate  # On Windows: venv\Scripts\activate
 ```
 
-4. Install Node.js and PM2 (for production deployment):
+4. Install Python dependencies:
+```bash
+pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+5. Install Node.js and PM2 (for production deployment):
 ```bash
 # Install Node.js (if not already installed)
 # On Debian/Ubuntu/Raspberry Pi OS:
@@ -104,7 +110,7 @@ sudo apt-get install -y nodejs
 sudo npm install -g pm2
 ```
 
-5. Run the initial setup:
+6. Run the initial setup:
 ```bash
 python lib/config.py
 ```
@@ -179,17 +185,18 @@ log_level = ERROR
 
 ### Running the Connector
 
-**Standalone mode:**
+**Standalone mode (with venv activated):**
 ```bash
+source venv/bin/activate  # Activate venv first
 python NextCloud-connector.py
 ```
 
 **With PM2 (recommended for production):**
 
-If you used the automated installation script, the application is already running with PM2. Otherwise:
+If you used the automated installation script, the application is already running with PM2 using the venv. Otherwise:
 
 ```bash
-pm2 start NextCloud-connector.py --name nc-connector --interpreter python3
+pm2 start NextCloud-connector.py --name nc-connector --interpreter ./venv/bin/python3
 pm2 save
 pm2 startup
 ```
@@ -261,7 +268,8 @@ Available log levels:
 NextCloud-connector/
 ├── NextCloud-connector.py     # Main application entry point
 ├── install.sh                 # Automated installation script
-├── requirements.txt           # Python package requirements (auto-generated)
+├── requirements.txt           # Python package requirements
+├── venv/                      # Python virtual environment (created by install.sh)
 ├── lib/
 │   ├── config.py              # Configuration management
 │   └── logger.py              # Custom logging implementation
