@@ -1,6 +1,7 @@
 from configparser import ConfigParser
 from pathlib import Path
 from platformdirs import user_config_dir
+import sys
 import getpass
 appname = "rpi-nc-connector"
 appauthor = "Jeanine"
@@ -49,12 +50,10 @@ class Config(ConfigParser):
             "Mode": "syncdown",
             "Url": "",
             "Username": "Dürst",
-            "Password": "",
-            "RemoteDir": "/",
-            "LocalDir": "",
+            "Password": ""
         }
-        cf["LocalCleanUp"] = {"Mode": "archive", "retentiondays": "10"}
         cf["Sync"] = {"intervall": "5"}
+        cf["LocalCleanUp"] = {"Mode": "archive", "retentiondays": "10"}
         # Debug is optional, will get parsed if present, log_path is currently not implemented
         # cf['Debug'] = {'; Loglevel needs to be of the python logging class.' :'','log_level':'ERROR', 'log_path':''}
         return cf
@@ -100,8 +99,37 @@ class Config(ConfigParser):
             cf = self.readcf(configfile)
             # todo validate version of config file and update it
             return cf
+        
+    def get_folder(self,type):
+        while True:
+            result = get_answer(f"Please specify {type} folder: ")
+            if not result =='':
+                break
+            else:
+                print("Please provide a valid answer!")
+        return result
+
+
+    def get_mode(self):
+        modes= """ Currently NextCloud connector supports the following operating modes:
+                    Upload/Download:    Uploads/Downloads file not found on NextCloud/local folder.
+                    SyncUp/SyncDown:    Sync's files between the local folder/NextCloud and NextCloud/local folder. This mode also supports
+                                        deleting/archiving no longer used files.
+                    Sync:               Sync's all files. 
+                """
+        print("Test")
+        while True:
+            result = get_answer("Please specify the operating mode(Upload/Download/SyncUp/SyncDown/Sync): ")
+            validanswers=['Upload', 'Download', 'SyncUp', 'SyncDown', 'Sync']
+            if result.lower() in validanswers:
+                break
+            else:
+                print("Please provide a valid answer!")
+                print(modes)
+        return result
 
     def setupcf(self):
+        cf = Config()
         """Set up the configuration file interactively by prompting the user for necessary settings."""
         # create default config and modify it.
         # assume there are no valid settings. this will overwrite anny existing values
@@ -109,24 +137,43 @@ class Config(ConfigParser):
         # currently the config-file Version is 1.0
         cf.set("General", "Version", "1.0")
 
-        # ask for values, username last, so that the password comes next
-        nextcloudsettings = {
-            "mode": "Please specify which mode to use. Currently supported:syncdown",
-            "url": "Please provide the url of your NextCloud installation:",
-            "remotedir": "From which folder should we sync your files from:",
-            "localdir": "To which local directory should we sync:",
-            "username": "Please provide the username of your NextCloud installation:",
-        }
+        # # ask for values, username last, so that the password comes next
+        # nextcloudsettings = {
+        #     "url": "Please provide the url of your NextCloud installation. Include https://:",
+        #     "username": "Please provide the username of your NextCloud installation:",
+        # }
 
-        for key, value in nextcloudsettings.items():
-            result = get_answer(value)
-            cf.set("NextCloud", key, result)
+        # for key, value in nextcloudsettings.items():
+        #     result = get_answer(value)
+        #     cf.set("NextCloud", key, result)
 
-        # app password should be used,
-        password = getpass.getpass(
-            "Please provide a corresponding App Password. \nPlease see NextCloud documentation how to configure an App Password!:"
-        )
-        cf.set("NextCloud", "password", password)
+        # # app password should be used,
+        # password = getpass.getpass(
+        #     "Please provide a corresponding App Password. \nPlease see NextCloud documentation how to configure an App Password!:"
+        # )
+        # cf.set("NextCloud", "password", password)
+
+        #ask for folders:
+        while True:
+            local_dir =self.get_folder('local')
+            print (local_dir)
+            remote_dir=self.get_folder('remote')
+            operation_mode=self.get_mode
+            section='folder:' +local_dir
+            if not cf.has_section(section):
+                cf[section]={'local_dir':local_dir, 'remote_dir':remote_dir, 'operation_mode':operation_mode}
+            else:
+                print("This section already exists!")
+            
+            if not get_yesno("Do you want to add another folder to sync?"):
+                break
+
+        #Sync Settings:
+        while True:
+            result = get_answer("Please specify the invervall in minutes in which the connector checkfs for new files.")
+            if isinstance(result,int):
+                cf.set("Sync", "intervall", result)
+                break
 
         result = get_answer("""Please specify which mode to use for cleanup. Can be either delete or archive. \nDelete will immediately delete all files no longer on the master system.\n
                        Archive will archive files for a set amount of days before they're delete. Archive recommende!\n
@@ -144,12 +191,7 @@ class Config(ConfigParser):
                 if result2.isinstance(int):
                     cf.set("LocalCleanUp", "retentiondays", result2)
                     break
-        #Sync Settings:
-        while True:
-            result = get_answer("Please specify the invervall in minutes in which the connector checkfs for new files.")
-            if result.isinstance(int):
-                cf.set("Sync", "intervall", result)
-                break
+
                 
         self.writecf(cf)
         return self.initcf()
@@ -178,3 +220,17 @@ def get_answer(question: str) -> bool:
             return user_input
         else:
             print("Please provide a value!")
+
+def main():
+    cf = Config()
+    if Path(cf._getconfigfilename()).exists():
+        print("There is already a config file!")
+        if not get_yesno("Do you want to write a new config file? This will overwrite the existing config!"):
+            sys.exit(0)    
+    #call setup:
+    cf.setupcf()
+    
+
+if __name__ == "__main__":
+    #main, to write new config file
+    main()
