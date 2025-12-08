@@ -164,6 +164,7 @@ cython_debug/
 #.idea/
 
 # Virtual Environment
+nc-connector/
 venv/
 env/
 ENV/

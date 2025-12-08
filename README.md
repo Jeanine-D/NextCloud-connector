@@ -89,8 +89,8 @@ cd NextCloud-connector
 
 3. Create and activate a virtual environment:
 ```bash
-python3 -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
+python3 -m venv nc-connector
+source nc-connector/bin/activate  # On Windows: nc-connector\Scripts\activate
 ```
 
 4. Upgrade pip and install Python dependencies:
@@ -120,7 +120,7 @@ Or run the main program, which will prompt for setup if no configuration exists:
 python NextCloud-connector.py
 ```
 
-**Note:** Remember to activate the virtual environment (`source venv/bin/activate`) before running the application manually.
+**Note:** Remember to activate the virtual environment (`source nc-connector/bin/activate`) before running the application manually.
 
 ## Configuration
 
@@ -189,7 +189,7 @@ log_level = ERROR
 
 **Standalone mode (with venv activated):**
 ```bash
-source venv/bin/activate  # Activate venv first
+source nc-connector/bin/activate  # Activate venv first
 python NextCloud-connector.py
 ```
 
@@ -198,7 +198,7 @@ python NextCloud-connector.py
 If you used the automated installation script, the application is already running with PM2 using the venv. Otherwise:
 
 ```bash
-pm2 start NextCloud-connector.py --name nc-connector --interpreter ./venv/bin/python3
+pm2 start NextCloud-connector.py --name nc-connector --interpreter ./nc-connector/bin/python3
 pm2 save
 pm2 startup
 ```
@@ -271,7 +271,7 @@ NextCloud-connector/
 ├── NextCloud-connector.py     # Main application entry point
 ├── install.sh                 # Automated installation script
 ├── requirements.txt           # Python package requirements
-├── venv/                      # Python virtual environment (created by install.sh)
+├── nc-connector/              # Python virtual environment (created by install.sh)
 ├── lib/
 │   ├── config.py              # Configuration management
 │   └── logger.py              # Custom logging implementation

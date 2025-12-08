@@ -43,7 +43,7 @@ echo -e "${GREEN}✓ pip3 found${NC}"
 
 # Get the absolute path of the script directory
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
-VENV_DIR="$SCRIPT_DIR/venv"
+VENV_DIR="$SCRIPT_DIR/nc-connector"
 
 # Check if requirements.txt exists
 if [ ! -f "$SCRIPT_DIR/requirements.txt" ]; then
