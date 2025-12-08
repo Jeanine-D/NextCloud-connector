@@ -3,7 +3,7 @@ import logging.handlers
 from functools import wraps
 from pathlib import Path
 from platformdirs import user_log_dir
-appname = "rpi-nc-connector"
+appname = "NextCloud-connector"
 appauthor = "Jeanine"
 
 TRACE_LEVEL = 5
@@ -119,6 +119,6 @@ class CustomFileHandler(logging.handlers.RotatingFileHandler):
        if Path(log_file).stat().st_size >0:
            #create new file at startup
            self.doRollover()
-       
+
 
 

@@ -3,7 +3,7 @@ from pathlib import Path
 from platformdirs import user_config_dir
 import sys
 import getpass
-appname = "rpi-nc-connector"
+appname = "NextCloud-connector"
 appauthor = "Jeanine"
 
 

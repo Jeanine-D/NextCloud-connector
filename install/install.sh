@@ -1,10 +1,10 @@
 #!/bin/bash
-# filepath: /Users/jeanine/Programing/CloudSync/Repo/RPI-NC-connector/install.sh
+# filepath: /Users/jeanine/Programing/CloudSync/Repo/NextCloud-connector/install.sh
 
 set -e
 
 echo "=================================="
-echo "RPI-NC-Connector Installation"
+echo "NextCloud-Connector Installation"
 echo "=================================="
 echo ""
 
@@ -106,7 +106,7 @@ fi
 
 # Get the absolute path of the script directory
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
-MAIN_SCRIPT="$SCRIPT_DIR/rpi-nc-connector.py"
+MAIN_SCRIPT="$SCRIPT_DIR/NextCloud-connector.py"
 
 # Run configuration setup
 echo ""
@@ -131,7 +131,7 @@ pm2 stop nc-connector 2>/dev/null || true
 pm2 delete nc-connector 2>/dev/null || true
 
 # Start the application with PM2
-echo "Starting RPI-NC-Connector with PM2..."
+echo "Starting NextCloud-Connector with PM2..."
 pm2 start "$MAIN_SCRIPT" --name nc-connector --interpreter python3
 
 if [ $? -eq 0 ]; then
@@ -164,8 +164,7 @@ echo "  pm2 stop nc-connector   - Stop the application"
 echo "  pm2 delete nc-connector - Remove from PM2"
 echo ""
 echo "Configuration file location:"
-python3 -c "from platformdirs import user_config_dir; print('  ' + user_config_dir('rpi-nc-connector', 'Jeanine') + '/config.ini')"
+python3 -c "from platformdirs import user_config_dir; print('  ' + user_config_dir('NextCloud-connector', 'Jeanine') + '/config.ini')"
 echo ""
 echo "Log file location:"
-python3 -c "from platformdirs import user_log_dir; print('  ' + user_log_dir('rpi-nc-connector', 'Jeanine') + '/')"
-echo ""
+python3 -c "from platformdirs import user_log_dir; print('  ' + user_log_dir('NextCloud-connector', 'Jeanine') + '/')"

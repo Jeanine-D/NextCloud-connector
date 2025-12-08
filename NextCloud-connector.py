@@ -1,5 +1,5 @@
 """This programm connects your raspberry pi to a nextcloud instance and synchronises files down to a defined directory
-For further info and license see: https://codeberg.org/Jeanine/RPI-NC-connector"""
+For further info and license see: https://codeberg.org/Jeanine/NextCloud-connector"""
 
 __version__ = "0.1"
 __author__ = "Jeanine Dürst"

@@ -1,4 +1,4 @@
-# RPI-NC-connector
+# NextCloud-connector
 
 A Python-based tool for automatically synchronizing files between a NextCloud instance and your Raspberry Pi or other *nix systems. This tool provides flexible sync modes including download-only, upload-only, and bidirectional synchronization with automatic cleanup of obsolete files.
 
@@ -44,8 +44,8 @@ To see the exact versions required after installation, check the generated `requ
 
 1. Clone the repository:
 ```bash
-git clone https://codeberg.org/Jeanine/RPI-NC-connector.git
-cd RPI-NC-connector
+git clone https://codeberg.org/Jeanine/NextCloud-connector.git
+cd NextCloud-connector
 ```
 
 2. Make the installation script executable and run it:
@@ -68,8 +68,8 @@ The installation script will:
 
 1. Clone the repository:
 ```bash
-git clone https://codeberg.org/Jeanine/RPI-NC-connector.git
-cd RPI-NC-connector
+git clone https://codeberg.org/Jeanine/NextCloud-connector.git
+cd NextCloud-connector
 ```
 
 2. Install Python dependencies:
@@ -95,7 +95,7 @@ python lib/config.py
 
 Or run the main program, which will prompt for setup if no configuration exists:
 ```bash
-python rpi-nc-connector.py
+python NextCloud-connector.py
 ```
 
 ## Configuration
@@ -125,9 +125,9 @@ The setup wizard will guide you through configuring:
 ### Configuration File Location
 
 The configuration file is automatically stored in the platform-specific config directory:
-- Linux: `~/.config/rpi-nc-connector/config.ini`
-- macOS: `~/Library/Application Support/rpi-nc-connector/config.ini`
-- Windows: `%APPDATA%\YOUR_USER\rpi-nc-connector\config.ini`
+- Linux: `~/.config/NextCloud-connector/config.ini`
+- macOS: `~/Library/Application Support/NextCloud-connector/config.ini`
+- Windows: `%APPDATA%\YOUR_USER\NextCloud-connector\config.ini`
 
 ### Manual Configuration
 
@@ -165,7 +165,7 @@ log_level = ERROR
 
 **Standalone mode:**
 ```bash
-python rpi-nc-connector.py
+python NextCloud-connector.py
 ```
 
 **With PM2 (recommended for production):**
@@ -173,7 +173,7 @@ python rpi-nc-connector.py
 If you used the automated installation script, the application is already running with PM2. Otherwise:
 
 ```bash
-pm2 start rpi-nc-connector.py --name nc-connector --interpreter python3
+pm2 start NextCloud-connector.py --name nc-connector --interpreter python3
 pm2 save
 pm2 startup
 ```
@@ -221,9 +221,9 @@ The program will gracefully shut down and log the stop event.
 ## Logging
 
 Logs are stored in platform-specific log directories:
-- Linux: `~/.local/share/rpi-nc-connector/`
-- macOS: `~/Library/Logs/rpi-nc-connector/`
-- Windows: `%APPDATA%\YOUR_USER\rpi-nc-connector\Logs\`
+- Linux: `~/.local/share/NextCloud-connector/`
+- macOS: `~/Library/Logs/NextCloud-connector/`
+- Windows: `%APPDATA%\YOUR_USER\NextCloud-connector\Logs\`
 
 Log files:
 - Automatically rotate when reaching 100MB
@@ -242,14 +242,14 @@ Available log levels:
 ## Project Structure
 
 ```
-RPI-NC-connector/
-├── rpi-nc-connector.py    # Main application entry point
-├── install.sh             # Automated installation script
-├── requirements.txt       # Python package requirements (auto-generated)
+NextCloud-connector/
+├── NextCloud-connector.py     # Main application entry point
+├── install.sh                 # Automated installation script
+├── requirements.txt           # Python package requirements (auto-generated)
 ├── lib/
-│   ├── config.py          # Configuration management
-│   └── logger.py          # Custom logging implementation
-└── README.md              # This file
+│   ├── config.py              # Configuration management
+│   └── logger.py              # Custom logging implementation
+└── README.md                  # This file
 ```
 
 ## Current Limitations
@@ -265,7 +265,7 @@ Contributions are welcome! This is a personal project, but pull requests and sug
 
 ## License
 
-Please see the project repository for license information: https://codeberg.org/Jeanine/RPI-NC-connector
+Please see the project repository for license information: https://codeberg.org/Jeanine/NextCloud-connector
 
 ## Author
 
