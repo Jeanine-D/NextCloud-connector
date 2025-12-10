@@ -110,12 +110,11 @@ class Config(ConfigParser):
 
 
     def get_syncmode(self):
-        modes= """ Currently NextCloud connector supports the following operating modes:
+        modes=   """Currently NextCloud connector supports the following operating modes:
                     Upload/Download:    Uploads/Downloads file not found on NextCloud/local folder.
                     SyncUp/SyncDown:    Sync's files between the local folder/NextCloud and NextCloud/local folder. This mode also supports
                                         deleting/archiving no longer used files.
-                    Sync:               Sync's all files. 
-                """
+                    Sync:               Sync's all files."""
         print(modes)
         while True:
             result = get_answer("Please specify the operating mode(Upload/Download/SyncUp/SyncDown/Sync): ")
@@ -127,6 +126,34 @@ class Config(ConfigParser):
                 print("Please provide a valid answer!")
                 print(modes)
         return result
+    
+    def get_cleanupmode(cf):
+        result = get_answer( """Please specify which mode to use for cleanup. Can be either delete or archive. 
+                                Delete will immediately delete all files no longer on the master system.
+                                Archive will archive files for a set amount of days before they are deleted. Archiving is recommended!
+                                Leave empty or input any other value will achive for 10 days.""")
+        if result.lower() == "delete":
+            answer = get_yesno("No longer synced files will be automatically deleted! Are you sure?")
+            if not answer:
+                print("Please runs setup agin.")
+                sys.exit(1)
+
+            return 'delete', 0 #cf.set("LocalCleanUp", "Mode", "delete")
+        elif result.lower() == "archive":
+            cf.set("LocalCleanUp", "Mode", "archive")
+            while True:
+                result2 = get_answer("How many days should the files be keept?")
+                try:
+                    int(result2)
+                    break
+                except ValueError:
+                    print("Please provided a valid number of days!")
+            return  'archive', str(result2) #                  cf.set("LocalCleanUp", "retentiondays", str(result2))
+        else:
+            #cf.set("LocalCleanUp", "Mode", "archive")
+            #cf.set("LocalCleanUp", "retentiondays", '10')
+            print("No longer needed files are archived for 10 days before deletion.")
+            return 'archive', '10'
 
     def setupcf(self):
         cf = Config()
@@ -158,9 +185,12 @@ class Config(ConfigParser):
             local_dir =self.get_folder('local')
             remote_dir=self.get_folder('remote')
             operation_mode=self.get_syncmode()
+            cleanup_mode, retention_days = self.get_cleanupmode()
             section='folder:' +local_dir
             if not cf.has_section(section):
-                cf[section]={'local_dir':local_dir, 'remote_dir':remote_dir, 'operation_mode':operation_mode}
+                cf[section]={'local_dir':local_dir, 'remote_dir':remote_dir, 'operation_mode':operation_mode, 'cleanup_mode':cleanup_mode}
+                if cleanup_mode =='archive':
+                    cf[section].update({'retention_days':retention_days})
             else:
                 print("This section already exists!")
             
@@ -177,31 +207,7 @@ class Config(ConfigParser):
             except ValueError:
                 print("Please provide a valid number of minutes!")
 
-        result = get_answer( """Please specify which mode to use for cleanup. Can be either delete or archive. 
-                                Delete will immediately delete all files no longer on the master system.
-                                Archive will archive files for a set amount of days before they are deleted. Archiving is recommended!
-                                Leave empty or input any other value will achive for 10 days.""")
-        if result.lower() == "delete":
-            answer = get_yesno("No longer synced files will be automatically deleted! Are you sure?")
-            if answer:
-                cf.set("LocalCleanUp", "Mode", "delete")
-            else:
-                print("Please runs setup agin.")
-                sys.exit(1)
-        elif result.lower() == "archive":
-            cf.set("LocalCleanUp", "Mode", "archive")
-            while True:
-                result2 = get_answer("How many days should the files be keept?")
-                try:
-                    int(result2)
-                    cf.set("LocalCleanUp", "retentiondays", result2)
-                    break
-                except ValueError:
-                    print("Please provided a valid number of days!")
-        else:
-            cf.set("LocalCleanUp", "Mode", "archive")
-            cf.set("LocalCleanUp", "retentiondays", '10')
-            print("No longer needed files are archived for 10 days before deletion.")
+        
 
                 
         self.writecf()

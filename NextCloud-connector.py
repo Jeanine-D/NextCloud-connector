@@ -20,12 +20,13 @@ from urllib.error import URLError, HTTPError
 from datetime import datetime
 from datetime import timedelta
 from apscheduler.schedulers.background import BackgroundScheduler
+from apscheduler.events import  EVENT_JOB_ERROR, EVENT_JOB_EXECUTED
 
 
 def nc_exception(e, *args):
     """Handle Nextcloud exceptions and log critical errors for 404 status codes."""
     if e.status_code == 404:
-        logger.critical(f"The object {args} was not found.", status=e.status_code)
+        logger.critical(f"Status: {e.status_code}. The object {args} was not found.")
 
 
 def init_nc(cfg):
@@ -59,10 +60,10 @@ def init_nc(cfg):
         logger.error(e)
         sys.exit()
 
-    logger.info("Url read from config file", url=url)
+    logger.info(f"Url {url} read from config file")
     try:
         username = cfg.getvalue("NextCloud", "username")
-        logger.info("username read from config file", username=username)
+        logger.info(f"username {username} read from config file")
         password = cfg.getvalue("NextCloud", "password")
         # no output of password ofcourse
     except Exception as e:
@@ -79,10 +80,10 @@ def init_nc(cfg):
     try:
         login = nc.perform_login()
         if login:
-            logger.info("Sucessfully logged in", username=username)
+            logger.info(f"Sucessfully logged in with user {username}.")
         if not login:
             logger.critical(
-                "Login unsucessfull. Most likely user password error", username=username
+                f"Login unsucessfull. Most likely user password error. Username used: {username}"
             )
     except Exception as e:
         logger.error(e)
@@ -91,29 +92,28 @@ def init_nc(cfg):
     return nc
 
 
-def get_local_path(cfg):
+def get_local_dir(cfg, folder):
     """Get and validate the local directory path from configuration."""
     # verify if local path exists:
-    localdir = cfg.getvalue("NextCloud", "localdir")
+    localdir = cfg.getvalue(folder, "local_dir")
     if localdir == "":
         # not syncing to home directory unless it's full path was provided.
-        logging.critical(
+        logger.critical(
             "No local path provided. If you want to sync to your home directory, provide full path."
         )
         sys.exit(1)
     else:
         local_path = Path(localdir)
         if local_path.is_absolute():
-            logger.info("Absolute path provied", local_path=local_path)
+            logger.info(f"Absolute path {local_path} provied")
         else:
             local_path = Path(Path.home() / localdir)
-            logger.info("Relative path provided.", local_path=local_path)
+            logger.info(f"Relative path {local_path} provided.")
 
     # Verify if local path exists
     if not Path(local_path).exists():
         logger.info(
-            "Local path doesn't exist. Please provide correct path!",
-            local_path=local_path,
+            f"Local path {local_path} doesn't exist. Please provide correct path!"
         )
         sys.exit(1)
     return local_path
@@ -129,15 +129,14 @@ def get_local_files(local_path):
     return files
 
 
-def get_remote_files(nc, cfg):
+def get_remote_files(nc, remote_dir):
     """Retrieve list of files from the remote Nextcloud directory."""
-    remote_dir = cfg.getvalue("NextCloud", "remotedir")
     if remote_dir == "" or remote_dir is None:
         logger.error("No remote directory was specified in the config file.")
         sys.exit(1)
 
     else:
-        logger.info("Remote path:", remote_dir=remote_dir)
+        logger.info(f"Remote path: {remote_dir}")
         try:
             files = nc.files.listdir(remote_dir)
         except NextcloudException as e:
@@ -151,30 +150,19 @@ def get_remote_files(nc, cfg):
     return files
 
 
-def sync_files(nc, cfg):
-    """Synchronize files from Nextcloud to local directory and handle cleanup."""
-    # create Nextcloud client instance class
-    # nc = Nextcloud(nextcloud_url="https://cloud.fam-duersts.de/", nc_auth_user="PicSync", nc_auth_pass="DjRdr-t4rHc-SkTcp-n6TQB-j9WbZ")
-    local_path = get_local_path(cfg)
-    local_files = get_local_files(local_path)
-
-    remote_files = get_remote_files(nc, cfg)
-
+def download_files(nc, remote_files, local_files, local_path):
     # skip file that already exist:
     # download files that don't exist local:
-    # download_files = [f for f in remote_files if f.name not in local_files]
     downloaded_files = 0
     skipped_files = 0
-
     for f in remote_files:
         if f.name not in [Path(lf).name for lf in local_files]:
-            logger.info("Downloading file:", Name=f.name)
+            logger.info(f"Downloading file: {f.name}")
             newfile = Path(local_path / f.name)
             # check again if a file with that name already exists. to prevent an unwanted overwriting
             if newfile.exists():
                 logger.error(
-                    "This file already exists. This should not be happening",
-                    file=newfile.name,
+                    f"This file {newfile.name} already exists. This should not be happening"
                 )
             else:
                 try:
@@ -187,15 +175,48 @@ def sync_files(nc, cfg):
                 except Exception as e:
                     logger.error(f"Unexpected error downloading file {f.name}: {e}")
         else:
-            logger.info("The file already exists and will be skipped.", file=f.name)
+            logger.info(f"The file {f.name} already exists and will be skipped.")
             skipped_files += 1
+    return downloaded_files, skipped_files
 
-    # Archiv files no longer in the next cloud
-    # only run if remote files are found, else assume something went wrong and don't perform a clean up
+def upload_files(nc, remote_files, local_files, remote_dir):
+    # skip file that already exist:
+    # download files that don't exist local:
+    uploaded_files = 0
+    skipped_files = 0
+    for f in local_files:
+        filename = Path(f).name
+        if filename not in  [rf.name for rf in remote_files]:
+            logger.info(f"Uploading file: {f.name}")
+
+            # # check again if a file with that name already exists. to prevent an unwanted overwriting
+            # if len(files)>=0:
+            #      logger.error(
+            #          f"This file {filename} already exists. This should not be happening"
+            #      )
+            # else:
+            #try:
+            # with open(f, "rb") as f:
+            #  file= f.read()
+            upload_path = remote_dir+'/'+filename
+            nc.files.upload_stream(upload_path,Path(f))
+            uploaded_files += 1
+            # except NextcloudException as e:
+            #     logger.error(f"Failed to upload file {f.name}")
+            #     nc_exception(e, f.name)
+            # except Exception as e:
+            #     logger.error(f"Unexpected error uploading file {f.name}: {e}")
+        else:
+            logger.info(f"The file {f.name} already exists and will be skipped.")
+            skipped_files += 1
+    return uploaded_files, skipped_files
+
+def archive_local_files(cfg,folder ,remote_files, local_files, local_path):
     archived_files =0
     deleted_files = 0
+    cleanup_mode = cfg.getvalue(folder, "cleanup_mode")
     if len(remote_files) > 0:
-        cleanup_mode = cfg.getvalue("LocalCleanUp", "Mode")
+        #cleanup_mode = cfg.getvalue(folder, "cleanup_mode")
         logger.info(f"Cleanup Mode: {cleanup_mode}")
         rfiles = [rf.name for rf in remote_files]
         cleanup_files = [
@@ -238,18 +259,45 @@ def sync_files(nc, cfg):
                 logger.info(f"Delete file {Path(cf)}")
                 if cf.exists():
                     cf.unlink()
+    return archived_files, deleted_files, cleanup_mode
 
-    # cleanup archived files
 
-    logger.info(
-        "Sync completed. Number of files:",
-        downloaded=downloaded_files,
-        skipped=skipped_files,
-    )
+
+def sync_files(nc, cfg, folder):
+    """Synchronize files from Nextcloud to local directory and handle cleanup."""
+    operation_mode= cfg.getvalue(folder,'operation_mode')
+    # create Nextcloud client instance class
+    # nc = Nextcloud(nextcloud_url="https://cloud.fam-duersts.de/", nc_auth_user="PicSync", nc_auth_pass="DjRdr-t4rHc-SkTcp-n6TQB-j9WbZ")
+    local_dir = get_local_dir(cfg, folder)
+    remote_dir = cfg.getvalue(folder, "remote_dir")
+    local_files = get_local_files(local_dir)
+    remote_files = get_remote_files(nc, remote_dir)
+    # Archiv files no longer in the next cloud
+    # only run if remote files are found, else assume something went wrong and don't perform a clean up
+    
+    
+    #process sync mode
+    if operation_mode == 'SyncDown' or operation_mode=='Download' or operation_mode=='Sync':
+        downloaded_files, skipped_files = download_files(nc, remote_files, local_files, local_dir)
+        uploaded_files = 0
+
+    if operation_mode == 'SyncUp' or operation_mode=='Upload' or operation_mode=='Sync':
+        uploaded_files, skipped_files =upload_files(nc, remote_files, local_files, remote_dir)
+        downloaded_files = 0
+
+    #archive & cleanup or delete files
+    if operation_mode == 'SyncDown' or operation_mode == 'SyncUp':
+        archived_files, deleted_files, cleanup_mode = archive_local_files(cfg,folder ,remote_files, local_files, local_dir)
+
+    else:
+        archived_files = 0
+        deleted_files = 0
+        cleanup_mode = 'n/a'
+
     ts = datetime.now().strftime("%d.%m.%Y %H:%M:%S")
     logger.info(f"Finished Sync at {ts}")
     cfg.setcfvalue("Sync", "lastsync", ts)
-    status = (f"{datetime.now().strftime("%d.%m.%Y %H:%M:%S")} - Sync completed. Downloaded: {downloaded_files}; skipped: {skipped_files}; archived: {archived_files}; deleted({cleanup_mode}): {deleted_files}")
+    status = (f"{datetime.now().strftime("%d.%m.%Y %H:%M:%S")} - Sync completed: {folder}. Uploladed: {uploaded_files}  Downloaded: {downloaded_files}; skipped: {skipped_files}; archived: {archived_files}; deleted({cleanup_mode}): {deleted_files}")
     logger.info(status)
     #print status for pm2
     print(status)
@@ -260,22 +308,24 @@ def init_nctask(cfg):
     """Initialize Nextcloud task and execute operation based on configured mode."""
     # Programm initialisation
     nc = init_nc(cfg)
-    # read mode from config:
-    # currently only sync down is implemented
-    mode = cfg.getvalue("NextCloud", "Mode")
-    if mode is None:
-        logger.critical("No operation mode in config file. Exiting...")
-        sys.exit(1)
-    else:
-        logger.info("We will use the following mode:", mode=mode)
-        if mode == "syncdown":
-            sync_files(nc, cfg)
+
+    #get all folders from config-file and process them
+    folders = [f for f in cfg if f.startswith('folder')]
+    for f in folders:
+        sync_files(nc, cfg, f)
     #print("Task completed. waiting for next task...")    
             
 
+def job_listener(event):
+    if event.exception:
+        logger.error(f"Job {event.job_id} failed: {event.exception}")
+    else:
+        logger.info(f"Job {event.job_id} completed successfully")
+
+
+
 def main():
     """Main entry point: load configuration, initialize logging, and start sync task."""
-
     #register the signal with Signal handler
     signal.signal(signal.SIGINT,SignalHandler_SIGINT)
     
@@ -296,12 +346,13 @@ def main():
     logger = initiate_logging(cfg)
     level = logger.level
     logger.setLevel(logging.INFO)
-    logger.info("Config File", version=cfg.getvalue("General", "Version"))
+    logger.info(f"Config File Version: {cfg.getvalue("General", "Version")}")
     
     #init_nctask(cfg)    
     scheduler = BackgroundScheduler()
     sync_intervall=cfg.getvalue('Sync', 'intervall')
     scheduler.add_job(init_nctask, 'interval',[cfg], minutes=int(sync_intervall))
+    scheduler.add_listener(job_listener, EVENT_JOB_EXECUTED | EVENT_JOB_ERROR)
     scheduler.start()     
     pm2_info_log(f"Programm sucessfully started. Beginning sync now! The intervall is {sync_intervall}.")
     #switch to standard logging. 
@@ -325,7 +376,6 @@ def main():
 
 ########### Supporting functions ###########
 
-
 def initiate_logging(cfg):
     """Set up and configure the logging system using configuration settings."""
     # check if logging in config exists:
@@ -340,11 +390,19 @@ def initiate_logging(cfg):
     else:
         log_level = "ERROR"
 
+
+    # filename_apscheduler=log.get_logfile_path('apscheduler.log')
+    # print (filename_apscheduler)
+    # logging.basicConfig(filename=filename_apscheduler,
+    #                 format='%(asctime)s %(message)s',
+    #                 filemode='w')
+
     logging.setLoggerClass(log.Logger)
     global logger
     logger = logging.getLogger(__name__)
     log.Logger.configLoging(logger, level=log_level)
     return logger
+
 
 
 def get_yesno(question: str):

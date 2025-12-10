@@ -6,6 +6,12 @@ from platformdirs import user_log_dir
 appname = "NextCloud-connector"
 appauthor = "Jeanine"
 
+def get_logfile_path(logfilename):
+    path = Path(user_log_dir(appname, appauthor))
+    log_file = Path(path /"logfile.log")
+    Path(log_file.parent).mkdir(parents=True, exist_ok=True)
+    return log_file
+
 TRACE_LEVEL = 5
 logging.addLevelName(TRACE_LEVEL, "TRACE")
 
@@ -17,6 +23,7 @@ def log_with_extra(func):
            extra_info[key] = value
        return func(self, msg, *args, extra=extra_info)
    return wrapper
+
 
 
 class CustomFormatter(logging.Formatter):
@@ -56,32 +63,32 @@ class Logger(logging.Logger):
        file_handler = CustomFileHandler()
        self.addHandler(file_handler)
 
-   @log_with_extra
+   #@log_with_extra
    def info(self, msg, *args, **kwargs):
        if self.isEnabledFor(logging.INFO):
            self._log(logging.INFO, msg, args, **kwargs)
 
-   @log_with_extra
+   #@log_with_extra
    def debug(self, msg, *args, **kwargs):
        if self.isEnabledFor(logging.DEBUG):
            self._log(logging.DEBUG, msg, args, **kwargs)
 
-   @log_with_extra
+   #@log_with_extra
    def warning(self, msg, *args, **kwargs):
        if self.isEnabledFor(logging.WARNING):
            self._log(logging.WARNING, msg, args, **kwargs)
 
-   @log_with_extra
+   #@log_with_extra
    def error(self, msg, *args, **kwargs):
        if self.isEnabledFor(logging.ERROR):
            self._log(logging.ERROR, msg, args, **kwargs)
 
-   @log_with_extra
+   #@log_with_extra
    def critical(self, msg, *args, **kwargs):
        if self.isEnabledFor(logging.CRITICAL):
            self._log(logging.CRITICAL, msg, args, **kwargs)
 
-   @log_with_extra
+   #@log_with_extra
    def trace(self, msg, *args, **kwargs):
        if self.isEnabledFor(TRACE_LEVEL):
            self._log(TRACE_LEVEL, msg, args, **kwargs)
@@ -103,22 +110,18 @@ class ConsoleHandler(logging.StreamHandler):
 
 class CustomFileHandler(logging.handlers.RotatingFileHandler):
    def __init__(self, log_file=None):
-       #create directory if necessary
-       #os default is used
-       path = Path(user_log_dir(appname, appauthor))
-       log_file = Path(path /"logfile.log")
-       Path(log_file.parent).mkdir(parents=True, exist_ok=True)
+        #create directory if necessary
+        #os default is used
+        log_file = get_logfile_path('logfile.log')
+       
 
-       super().__init__(log_file, encoding="UTF-8",backupCount=10, maxBytes=100000000)
-       formatter = CustomFormatter(
+        super().__init__(log_file, encoding="UTF-8",backupCount=10, maxBytes=100000000)
+        formatter = CustomFormatter(
            "%(asctime)s - %(levelname)s - %(message)s",
            datefmt="%d.%m.%Y %H:%M:%S",
-       )
-       self.setFormatter(formatter)
-       self.setLevel(logging.INFO)
-       if Path(log_file).stat().st_size >0:
+        )
+        self.setFormatter(formatter)
+        self.setLevel(logging.INFO)
+        if Path(log_file).stat().st_size >0:
            #create new file at startup
            self.doRollover()
-
-
-
