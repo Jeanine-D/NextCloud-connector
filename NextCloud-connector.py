@@ -9,7 +9,7 @@ import signal
 import os
 import logging
 import sys
-from nc_py_api import Nextcloud
+from nc_py_api import Nextcloud, FsNode
 from nc_py_api._exceptions import NextcloudException
 from pathlib import Path
 from lib import logger as log
@@ -24,9 +24,16 @@ from apscheduler.events import  EVENT_JOB_ERROR, EVENT_JOB_EXECUTED
 
 
 def nc_exception(e, *args):
+    print(e)
     """Handle Nextcloud exceptions and log critical errors for 404 status codes."""
-    if e.status_code == 404:
-        logger.critical(f"Status: {e.status_code}. The object {args} was not found.")
+    if e.status_code == 401:
+        raise Exception(f"Status: {e.status_code}. Access to {e.info} is not allowed.")
+
+    elif e.status_code == 404:
+        raise Exception(f"Status: {e.status_code}. The object {args} was not found.")
+
+    else:
+        raise Exception(f"Status: {e.status_code}. Undefined error. See error msg.")
 
 
 def init_nc(cfg):
@@ -77,18 +84,26 @@ def init_nc(cfg):
         sys.exit(1)
 
     # try to login
+    # try:
+    #     login = nc.perform_login()
+    #     if login:
+    #         logger.info(f"Sucessfully logged in with user {username}.")
+    #     if not login:
+    #         logger.critical(
+    #             f"Login unsucessfull. Most likely user password error. Username used: {username}"
+    #         )
+    # except Exception as e:
+    #     logger.error(e)
+    #     print(sys.exc_info()[0])
+    #     sys.exit(1)
+
     try:
-        login = nc.perform_login()
-        if login:
-            logger.info(f"Sucessfully logged in with user {username}.")
-        if not login:
-            logger.critical(
-                f"Login unsucessfull. Most likely user password error. Username used: {username}"
-            )
-    except Exception as e:
-        logger.error(e)
-        print(sys.exc_info()[0])
-        sys.exit(1)
+        nc.capabilities
+
+    except NextcloudException as ne:
+        nc_exception(ne)
+    
+
     return nc
 
 
@@ -211,10 +226,11 @@ def upload_files(nc, remote_files, local_files, remote_dir):
             skipped_files += 1
     return uploaded_files, skipped_files
 
-def archive_local_files(cfg,folder ,remote_files, local_files, local_path):
+def archive_local_files(cfg,folder ,remote_files, local_files, local_dir):
     archived_files =0
     deleted_files = 0
     cleanup_mode = cfg.getvalue(folder, "cleanup_mode")
+    #only clean-up if remote files exist
     if len(remote_files) > 0:
         #cleanup_mode = cfg.getvalue(folder, "cleanup_mode")
         logger.info(f"Cleanup Mode: {cleanup_mode}")
@@ -224,10 +240,10 @@ def archive_local_files(cfg,folder ,remote_files, local_files, local_path):
         ]  # f.name not in if local_files:
         if cleanup_mode.lower() == "archive" and len(cleanup_files) > 0:
             logger.info("Archiving no longer used files")
-            Path(local_path / "archive").mkdir(parents=True, exist_ok=True)
+            Path(local_dir / "archive").mkdir(parents=True, exist_ok=True)
             for cf in cleanup_files:
                 logger.info(f"Archiving file {Path(cf)}")
-                newpath = Path(local_path / "archive") / Path(cf).name
+                newpath = Path(local_dir / "archive") / Path(cf).name
                 Path(cf).rename(newpath)
                 # set modified time to track age of cleanup file
                 os.utime(
@@ -236,7 +252,7 @@ def archive_local_files(cfg,folder ,remote_files, local_files, local_path):
                 archived_files+=1
 
             # Get archived files older than 10 days
-            archive_path = Path(local_path / "archive")
+            archive_path = Path(local_dir / "archive")
             current_time = datetime.now().timestamp()
             cutoff_time = current_time - timedelta(days=10).total_seconds()
             archiv_files = [
@@ -261,6 +277,98 @@ def archive_local_files(cfg,folder ,remote_files, local_files, local_path):
                     cf.unlink()
     return archived_files, deleted_files, cleanup_mode
 
+def create_remote_folder(nc, path, newfolder):
+    result = nc.files.find(["eq", "name", "archive"], path)
+    if len(result) >1:
+        print("More than one archive folder found. Please check your next cloud instance!")
+    if len(result) ==0:
+        logger.info("Archive folder not found.")
+        try:
+            nc.files.mkdir(newfolder)
+        except Exception as e:
+            print(e)
+    if len(result) ==1:
+        logger.info("Archive folder found.")
+
+def archive_remote_files(cfg,nc,folder ,remote_files, local_files, remote_dir):
+    archived_files =0
+    deleted_files = 0
+    cleanup_mode = cfg.getvalue(folder, "cleanup_mode")
+    #only do clean-up if local_files exist
+    if len(local_files) > 0:
+        #cleanup_mode = cfg.getvalue(folder, "cleanup_mode")
+        logger.info(f"Cleanup Mode: {cleanup_mode}")
+        archive_dir = f"{remote_dir}/archive"
+        lfiles = [Path(lf).name for lf in local_files]
+        cleanup_files = [f for f in remote_files if f.name not in lfiles ]
+        if cleanup_mode.lower() == "archive" and len(cleanup_files) > 0:
+            logger.info("Archiving no longer used files")
+            #check for archive folder and create one if necessary
+            archive_folder = nc.files.find(["eq", "name", "archive"], 'PotD')
+            print(archive_folder)
+            print(len(archive_folder))
+            if len(archive_folder) >1:
+                logger.info("More than one archive folder found. Please check your next cloud instance!")
+            if len(archive_folder) ==0:
+                logger.info("Archive folder not found. Creating it")
+                create_remote_folder(nc, remote_dir, archive_dir)
+            if len(archive_folder) ==1:
+                logger.info("Archive folder found.")
+            for cf in cleanup_files:
+                logger.info(f"Archiving file {cf.name}")
+                #current_time = datetime.now().timestamp()
+                #cutoff_time = current_time - timedelta(days=10).total_seconds()
+                nc.files.move(f"{remote_dir}/{cf.name}", f"{remote_dir}/archive/{datetime.now().strftime('%Y-%m-%d')}_{cf.name}")
+                archived_files+=1
+
+            # Get archived files older than 10 days
+            #archived_files = get_remote_files(nc, archive_dir)
+
+
+        # rfiles = [rf.name for rf in remote_files]
+        # cleanup_files = [
+        #     f for f in local_files if Path(f).name not in rfiles
+        # ]  # f.name not in if local_files:
+        # if cleanup_mode.lower() == "archive" and len(cleanup_files) > 0:
+        #     logger.info("Archiving no longer used files")
+        #     Path(local_path / "archive").mkdir(parents=True, exist_ok=True)
+        #     for cf in cleanup_files:
+        #         logger.info(f"Archiving file {Path(cf)}")
+        #         newpath = Path(local_path / "archive") / Path(cf).name
+        #         Path(cf).rename(newpath)
+        #         # set modified time to track age of cleanup file
+        #         os.utime(
+        #             newpath, (datetime.now().timestamp(), datetime.now().timestamp())
+        #         )
+        #         archived_files+=1
+
+        #     # Get archived files older than 10 days
+        #     archive_path = Path(local_path / "archive")
+        #     current_time = datetime.now().timestamp()
+        #     cutoff_time = current_time - timedelta(days=10).total_seconds()
+        #     archiv_files = [
+        #         f
+        #         for f in archive_path.glob("*")
+        #         if f.is_file() and f.stat().st_mtime < cutoff_time
+        #     ]
+        #     logger.info(
+        #         f"Found {len(archiv_files)} archived files older than 10 days"
+        #     )
+        #     for af in archiv_files:
+        #         logger.info(f"Delete file {Path(af).name}")
+        #         if af.exists():
+        #             af.unlink()
+        #         deleted_files+=1
+
+        # elif cleanup_mode.lower() == "delete" and len(cleanup_files) > 0:
+        #     logger.info("Deleting files")
+        #     for cf in cleanup_files:
+        #         logger.info(f"Delete file {Path(cf)}")
+        #         if cf.exists():
+        #             cf.unlink()
+    return archived_files, deleted_files, cleanup_mode
+
+
 
 
 def sync_files(nc, cfg, folder):
@@ -275,20 +383,27 @@ def sync_files(nc, cfg, folder):
     # Archiv files no longer in the next cloud
     # only run if remote files are found, else assume something went wrong and don't perform a clean up
     
-    
-    #process sync mode
-    if operation_mode == 'SyncDown' or operation_mode=='Download' or operation_mode=='Sync':
-        downloaded_files, skipped_files = download_files(nc, remote_files, local_files, local_dir)
-        uploaded_files = 0
+    uploaded_files = 0
+    downloaded_files = 0
+    skipped_files = 0
+    archived_files = 0
+    deleted_files = 0
+    cleanup_mode = ''
+
+    # #process sync mode
 
     if operation_mode == 'SyncUp' or operation_mode=='Upload' or operation_mode=='Sync':
-        uploaded_files, skipped_files =upload_files(nc, remote_files, local_files, remote_dir)
-        downloaded_files = 0
+         uploaded_files, skipped_files =upload_files(nc, remote_files, local_files, remote_dir)
 
+    if operation_mode == 'SyncDown' or operation_mode=='Download' or operation_mode=='Sync':
+          downloaded_files, skipped_files = download_files(nc, remote_files, local_files, local_dir)
+        
     #archive & cleanup or delete files
     if operation_mode == 'SyncDown' or operation_mode == 'SyncUp':
-        archived_files, deleted_files, cleanup_mode = archive_local_files(cfg,folder ,remote_files, local_files, local_dir)
-
+        if operation_mode == 'SyncDwon':
+            archived_files, deleted_files, cleanup_mode = archive_local_files(cfg,folder ,remote_files, local_files, local_dir)
+        elif operation_mode == 'SyncUp':
+            archived_files, deleted_files, cleanup_mode = archive_remote_files(cfg,nc,folder ,remote_files, local_files, remote_dir)
     else:
         archived_files = 0
         deleted_files = 0
@@ -302,12 +417,17 @@ def sync_files(nc, cfg, folder):
     #print status for pm2
     print(status)
 
-
-
 def init_nctask(cfg):
     """Initialize Nextcloud task and execute operation based on configured mode."""
     # Programm initialisation
-    nc = init_nc(cfg)
+
+
+    try:
+        nc = init_nc(cfg)
+    except Exception as e:
+        logger.critical(e)
+        sys.exit(1)
+
 
     #get all folders from config-file and process them
     folders = [f for f in cfg if f.startswith('folder')]

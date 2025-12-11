@@ -188,3 +188,4 @@ Thumbs.db
 # Config backups
 *.ini_bak
 
+nc_test.py
