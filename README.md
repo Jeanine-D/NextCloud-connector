@@ -2,9 +2,14 @@
 
 A Python-based tool for automatically synchronizing files between a NextCloud instance and your Raspberry Pi or other *nix systems. This tool provides flexible sync modes including download-only, upload-only, and bidirectional synchronization with automatic cleanup of obsolete files.
 
+As of now the NextCloud-Connector has officially reachted Beta status!
+I did quite some testing, but won't quarantee that everything works flawles just yet. 
+As the NextCloud-Connector is still in Beta, keep a backup of all files in a different folder, especially if you're using SyncDown or SyncUp!
+
 ## Features
 
 - **Automatic File Synchronization**: Continuously sync files between NextCloud and local directories
+- **Multiple folder support**: You can configure an unlimited number of folders to sync. Each folder can have different settings.
 - **Multiple Sync Modes**: 
   - Upload: Upload files not found on NextCloud
   - Download: Download files not found locally
@@ -24,7 +29,8 @@ A Python-based tool for automatically synchronizing files between a NextCloud in
 - Python 3.14+ with venv support
 - NextCloud instance with valid credentials
 - App password (recommended for NextCloud authentication)
-- Node.js and npm (for PM2 process manager - automatically installed by install.sh)
+- Node.js and npm (for PM2 process manager - automatically installed by install.sh), if you want to run it automatically at startup.
+  You may also use alternative methods like cron to run the NextClouc-connector.
 
 ## Dependencies
 
@@ -99,7 +105,7 @@ pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-5. Install Node.js and PM2 (for production deployment):
+5. Install Node.js and PM2 (for process monitoring/startup):
 ```bash
 # Install Node.js (if not already installed)
 # On Debian/Ubuntu/Raspberry Pi OS:
@@ -137,6 +143,7 @@ The setup wizard will guide you through configuring:
    - Local directory path (absolute or relative to home)
    - Remote NextCloud directory path
    - Sync operation mode
+   - if necessary cleanup mode and number of retention_days
    - Multiple folder pairs can be configured
 
 3. **Sync Settings**:
@@ -161,26 +168,21 @@ You can manually edit `config.ini`:
 [General]
 version = 1.0
 
+[Sync]
+intervall = 5
+lastsync = 12.12.2025 01:09:36
+
 [NextCloud]
 url = https://your-nextcloud-instance.com
 username = your-username
 password = your-app-password
 
-[folder:/path/to/local/folder]
-local_dir = /path/to/local/folder
-remote_dir = /path/on/nextcloud
-operation_mode = syncdown
-
-[Sync]
-intervall = 5
-lastsync = 01.01.2024 12:00:00
-
-[LocalCleanUp]
-mode = archive
-retentiondays = 10
-
-[Debug]
-log_level = ERROR
+[folder:PotD]
+local_dir = Programing/PotD
+remote_dir = PotD
+operation_mode = SyncUp
+cleanup_mode = archive
+retention_days = 10
 ```
 
 ## Usage
