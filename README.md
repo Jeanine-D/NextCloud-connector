@@ -6,6 +6,8 @@ As of now the NextCloud-Connector has officially reachted Beta status!
 I did quite some testing, but won't quarantee that everything works flawles just yet. 
 As the NextCloud-Connector is still in Beta, keep a backup of all files in a different folder, especially if you're using SyncDown or SyncUp!
 
+If you encounter any problems, open a issue please. 
+
 ## Features
 
 - **Automatic File Synchronization**: Continuously sync files between NextCloud and local directories
