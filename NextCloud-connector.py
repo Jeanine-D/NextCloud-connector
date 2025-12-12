@@ -9,7 +9,7 @@ import signal
 import os
 import logging
 import sys
-from nc_py_api import Nextcloud, FsNode
+from nc_py_api import Nextcloud
 from nc_py_api._exceptions import NextcloudException
 from pathlib import Path
 from lib import logger as log
