@@ -165,6 +165,7 @@ def get_remote_files(nc, remote_dir):
 
 
 def download_files(nc, remote_files, local_files, local_path):
+    """Download all files that don't exist locally from the remote directory."""
     # skip file that already exist:
     # download files that don't exist local:
     downloaded_files = 0
@@ -194,6 +195,7 @@ def download_files(nc, remote_files, local_files, local_path):
     return downloaded_files, skipped_files
 
 def upload_files(nc, remote_files, local_files, remote_dir):
+    """Upload all files that don't exist on the remote server from the local directory."""
     # skip file that already exist:
     # download files that don't exist local:
     uploaded_files = 0
@@ -226,6 +228,7 @@ def upload_files(nc, remote_files, local_files, remote_dir):
     return uploaded_files, skipped_files
 
 def archive_local_files(cfg,folder ,remote_files, local_files, local_dir):
+    """Archives local files or deletes them, depending on cleanup_mode."""
     archived_files =0
     deleted_files = 0
     cleanup_mode = cfg.getvalue(folder, "cleanup_mode")
@@ -274,6 +277,7 @@ def archive_local_files(cfg,folder ,remote_files, local_files, local_dir):
     return archived_files, deleted_files, cleanup_mode
 
 def check_remote_folder(nc, path, newfolder):
+    """Checks if a remote folder exists and create it, if necessary."""
     result = nc.files.find(["eq", "name", "archive"], path)
     if len(result) >1:
         logger.critical("More than one Folder found. Please check your next cloud instance!")
@@ -289,6 +293,7 @@ def check_remote_folder(nc, path, newfolder):
         logger.info("Archive folder found.")
 
 def archive_remote_files(cfg,nc,folder ,remote_files, local_files, remote_dir):
+    """Archives remote files or deletes them, depending on cleanup_mode."""
     archived_files =0
     deleted_files = 0
     archive_dir = f"{remote_dir}/archive"
