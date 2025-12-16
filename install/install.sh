@@ -42,8 +42,12 @@ fi
 echo -e "${GREEN}✓ pip3 found${NC}"
 
 # Get the absolute path of the script directory
-SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
-VENV_DIR="$SCRIPT_DIR/nc-connector"
+SCRIPT_DIR=$( cd -P "$( dirname "$SOURCE" )" >/dev/null 2>&1 && pwd )
+APPNAME="NextCloud-connector"
+INSTALL_PATH="/usr/local/$APPNAME"
+SRC_PATH="$SCRIPT_DIR/../src"
+BINPATH="/usr/local/bin"
+VENV_PATH="$INSTALL_PATH/venv_$APPNAME"
 
 # Check if requirements.txt exists
 if [ ! -f "$SCRIPT_DIR/requirements.txt" ]; then
@@ -79,7 +83,7 @@ pip install --upgrade pip
 # Install Python dependencies from requirements.txt
 echo ""
 echo "Installing Python dependencies from requirements.txt..."
-pip install -r "$SCRIPT_DIR/requirements.txt"
+pip install -r "$SRC_PATH/install/requirements.txt"
 
 if [ $? -eq 0 ]; then
     echo -e "${GREEN}✓ Python dependencies installed successfully${NC}"
@@ -138,7 +142,7 @@ else
     echo -e "${GREEN}✓ PM2 already installed: v$PM2_VERSION${NC}"
 fi
 
-MAIN_SCRIPT="$SCRIPT_DIR/NextCloud-connector.py"
+MAIN_SCRIPT="$INSTALL_PATH/NextCloud-connector.py"
 PYTHON_VENV="$VENV_DIR/bin/python3"
 
 # Run configuration setup
@@ -146,7 +150,7 @@ echo ""
 echo "=================================="
 echo "Configuration Setup"
 echo "=================================="
-"$PYTHON_VENV" "/lib/config.py"
+"$PYTHON_VENV" "$INSTALL_PATH/lib/config.py"
 
 if [ $? -ne 0 ]; then
     echo -e "${RED}Configuration setup failed or was cancelled.${NC}"
