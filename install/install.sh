@@ -14,6 +14,12 @@ GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 NC='\033[0m' # No Color
 
+# Ensure the script is run with sudo
+  if [ "$EUID" -ne 0 ]; then
+    echo -e "${RED}Error: Installation requires root privileges. Please run it with sudo."
+    exit 1
+  fi
+
 # Check if Python 3 is installed
 echo "Checking Python installation..."
 if ! command -v python3 &> /dev/null; then
@@ -57,6 +63,10 @@ fi
 
 # Copying files from source path to install path
 echo "Copying files from $SRC_PATH to $INSTALL_PATH..."
+if [[ -d $INSTALL_PATH ]]; then
+    rm -rf "$INSTALL_PATH" > /dev/null
+    show_loader "\tRemoving existing installation found at $INSTALL_PATH"
+  fi
 mkdir -p "$INSTALL_PATH"
 cp -r "$SRC_PATH/"* "$INSTALL_PATH/"
 
@@ -66,6 +76,9 @@ else
     echo -e "${RED}Error: Failed to copy files${NC}"
     exit 1
 fi
+
+
+
 
 # Create virtual environment
 echo ""
@@ -88,7 +101,7 @@ fi
 
 # Activate virtual environment
 echo "Activating virtual environment..."
-source "$VENV_DIR/bin/activate"
+source "$VENV_PATH/bin/activate"
 
 # Upgrade pip in venv
 echo "Upgrading pip..."
@@ -157,7 +170,7 @@ else
 fi
 
 MAIN_SCRIPT="$INSTALL_PATH/NextCloud-connector.py"
-PYTHON_VENV="$VENV_DIR/bin/python3"
+PYTHON_VENV="$VENV_PATH/bin/python3"
 
 # Run configuration setup
 echo ""
@@ -208,10 +221,10 @@ echo -e "${GREEN}Installation Complete!${NC}"
 echo "=================================="
 echo ""
 echo "Virtual environment location:"
-echo "  $VENV_DIR"
+echo "  $VENV_PATH"
 echo ""
 echo "To manually activate the virtual environment:"
-echo "  source $VENV_DIR/bin/activate"
+echo "  source $VENV_PATH/bin/activate"
 echo ""
 echo "Useful PM2 commands:"
 echo "  pm2 status              - Check application status"
