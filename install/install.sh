@@ -146,7 +146,7 @@ echo ""
 echo "=================================="
 echo "Configuration Setup"
 echo "=================================="
-"$PYTHON_VENV" "$SCRIPT_DIR/lib/config.py"
+"$PYTHON_VENV" "/lib/config.py"
 
 if [ $? -ne 0 ]; then
     echo -e "${RED}Configuration setup failed or was cancelled.${NC}"
