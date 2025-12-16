@@ -52,7 +52,7 @@ Dependencies are managed via `requirements.txt`. The versions listed above are i
 
 1. Install or Update git and pip on *nix systems:
 ```bash
-sudo apt update && sudo apt grade
+sudo apt update && sudo apt upgrade
 sudo apt install git python3-pip python3-venv
 ```
 For windows install Python3 and git manually. See their websites for instructions.
@@ -66,8 +66,8 @@ cd NextCloud-connector
 
 3. Make the installation script executable and run it:
 ```bash
-chmod +x install.sh
-./install.sh
+chmod +x install/install.sh
+.install/install.sh
 ```
 
 The installation script will:
