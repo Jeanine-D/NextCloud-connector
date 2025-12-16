@@ -104,7 +104,7 @@ source nc-connector/bin/activate  # On Windows: nc-connector\Scripts\activate
 4. Upgrade pip and install Python dependencies:
 ```bash
 pip install --upgrade pip
-pip install -r requirements.txt
+pip install -r install/requirements.txt
 ```
 
 5. Install Node.js and PM2 (for process monitoring/startup):
