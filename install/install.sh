@@ -70,12 +70,14 @@ fi
 # Create virtual environment
 echo ""
 echo "Creating Python virtual environment..."
-if [ -d "$VENV_DIR" ]; then
+if [ -d "$VENV_PATH" ]; then
     echo -e "${YELLOW}Virtual environment already exists. Removing old venv...${NC}"
-    rm -rf "$VENV_DIR"
+    rm -rf "$VENV_PATH"
 fi
 
-python3 -m venv "$VENV_DIR"
+python3 -m venv "$VENV_PATH"
+
+
 
 if [ $? -eq 0 ]; then
     echo -e "${GREEN}✓ Virtual environment created successfully${NC}"
