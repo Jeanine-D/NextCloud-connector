@@ -110,7 +110,7 @@ pip install --upgrade pip
 # Install Python dependencies from requirements.txt
 echo ""
 echo "Installing Python dependencies from requirements.txt..."
-pip install -r "$SRC_PATH/install/requirements.txt"
+VENV_PATH/bin/python -m pip install -r "$SCRIPT_DIR/install/requirements.txt"
 
 if [ $? -eq 0 ]; then
     echo -e "${GREEN}✓ Python dependencies installed successfully${NC}"
