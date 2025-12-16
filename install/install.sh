@@ -55,6 +55,18 @@ if [ ! -f "$SCRIPT_DIR/install/requirements.txt" ]; then
     exit 1
 fi
 
+# Copying files from source path to install path
+echo "Copying files from $SRC_PATH to $INSTALL_PATH..."
+mkdir -p "$INSTALL_PATH"
+cp -r "$SRC_PATH/"* "$INSTALL_PATH/"
+
+if [ $? -eq 0 ]; then
+    echo -e "${GREEN}✓ Files copied successfully from $SRC_PATH to $INSTALL_PATH${NC}"
+else
+    echo -e "${RED}Error: Failed to copy files${NC}"
+    exit 1
+fi
+
 # Create virtual environment
 echo ""
 echo "Creating Python virtual environment..."
