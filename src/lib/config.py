@@ -62,6 +62,7 @@ class Config(ConfigParser):
         This method constructs and returns the full path to the application's 
         configuration file (config.ini) located in the user's configuration directory."""
         dir = user_config_dir(appname, appauthor)
+        print(f"User config dir {dir}")
         configfile = "{}/config.ini".format(dir)
         return configfile
 
