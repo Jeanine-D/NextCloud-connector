@@ -50,7 +50,7 @@ BINPATH="/usr/local/bin"
 VENV_PATH="$INSTALL_PATH/venv_$APPNAME"
 
 # Check if requirements.txt exists
-if [ ! -f "$SCRIPT_DIR/requirements.txt" ]; then
+if [ ! -f "$SCRIPT_DIR/install/requirements.txt" ]; then
     echo -e "${RED}Error: requirements.txt not found in $SCRIPT_DIR${NC}"
     exit 1
 fi
