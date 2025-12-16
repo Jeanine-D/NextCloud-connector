@@ -45,7 +45,7 @@ echo -e "${GREEN}✓ pip3 found${NC}"
 SCRIPT_DIR=$( cd -P "$( dirname "$SOURCE" )" >/dev/null 2>&1 && pwd )
 APPNAME="NextCloud-connector"
 INSTALL_PATH="/usr/local/$APPNAME"
-SRC_PATH="$SCRIPT_DIR/../src"
+SRC_PATH="$SCRIPT_DIR/src"
 BINPATH="/usr/local/bin"
 VENV_PATH="$INSTALL_PATH/venv_$APPNAME"
 

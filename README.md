@@ -67,7 +67,7 @@ cd NextCloud-connector
 3. Make the installation script executable and run it:
 ```bash
 chmod +x install/install.sh
-.install/install.sh
+sudo .install/install.sh
 ```
 
 The installation script will:
