@@ -7,7 +7,6 @@ I did quite some testing, but won't quarantee that everything works flawles just
 As the NextCloud-Connector is still in Beta, keep a backup of all files in a different folder, especially if you're using SyncDown or SyncUp!
 
 If you encounter any problems, open a issue please. 
-Thank you!
 
 ## Features
 
