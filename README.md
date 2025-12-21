@@ -47,37 +47,7 @@ This project depends on the following Python packages:
 Dependencies are managed via `requirements.txt`. The versions listed above are installed by the automated installer.
 
 ## Installation
-
-### Automated Installation (Recommended)
-
-1. Install or Update git and pip on *nix systems:
-```bash
-sudo apt update && sudo apt upgrade
-sudo apt install git python3-pip python3-venv
-```
-For windows install Python3 and git manually. See their websites for instructions.
-For os x, I recommend downloading the newest version of Python 3. 
-
-2. Clone the repository:
-```bash
-git clone https://codeberg.org/Jeanine/NextCloud-connector.git
-cd NextCloud-connector
-```
-
-3. Make the installation script executable and run it:
-```bash
-chmod +x install/install.sh
-sudo .install/install.sh
-```
-
-The installation script will:
-- Check for Python 3.14+ and pip
-- Create a Python virtual environment
-- Install all Python dependencies from requirements.txt
-- Install Node.js and PM2 (if not already installed)
-- Run the configuration setup wizard
-- Configure PM2 to manage the application with the venv Python
-- Set up automatic startup on system boot
+The automated install script is currently still under development.
 
 ### Manual Installation
 
@@ -111,8 +81,7 @@ pip install -r install/requirements.txt
 ```bash
 # Install Node.js (if not already installed)
 # On Debian/Ubuntu/Raspberry Pi OS:
-curl -fsSL https://deb.nodesource.com/setup_lts.x | sudo -E bash -
-sudo apt-get install -y nodejs
+See https://nodejs.org/en/download/current for uptodate install instructions!
 
 # Install PM2 globally
 sudo npm install -g pm2
@@ -120,13 +89,24 @@ sudo npm install -g pm2
 
 6. Run the initial setup (with venv activated):
 ```bash
-python lib/config.py
+python src/lib/config.py
 ```
 
 Or run the main program, which will prompt for setup if no configuration exists:
 ```bash
-python NextCloud-connector.py
+python src/NextCloud-connector.py
 ```
+
+7. Confiture pm2 to always start the script.
+```bash
+pm2 start src/NextCloud-connector.py --interpreter python3
+pm2 startup
+pm2 save
+```
+
+Or run the main program, which will prompt for setup if no configuration exists:
+```bash
+python src/
 
 **Note:** Remember to activate the virtual environment (`source nc-connector/bin/activate`) before running the application manually.
 
